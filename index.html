@@ -624,10 +624,11 @@
       setAddStatus("Firebase'deki güncel ilanlar ilanlar.json olarak indirildi.");
     }
 
-    function attachRoomListener() {
+        function attachRoomListener() {
       if (!fbDb) return;
       const roomKey = encodeURIComponent(state.room);
-      const uniqueKey = roomKey + "::" + (firebase.auth && firebase.auth().currentUser ? firebase.auth().currentUser.uid : "guest");
+      const uid = (firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : "guest";
+      const uniqueKey = roomKey + "::" + uid;
       if (listenerStartedForRoom === uniqueKey && fbRoomRef) return;
       listenerStartedForRoom = uniqueKey;
 
@@ -635,6 +636,7 @@
         fbRoomRef.off();
       }
       fbRoomRef = fbDb.ref("rooms/" + roomKey);
+      setSyncStatus("Firebase: Oda Dinleniyor...");
 
       fbRoomRef.on("value", (snap) => {
         const val = snap.val();
@@ -656,16 +658,21 @@
           setSourceStatus(`Kaynak: Firebase (${state.room}) · Boş oda`);
         }
       }, (err) => {
-        setSyncStatus("Firebase: Yetki/Kural Hatası");
-        setSourceStatus("Kaynak: Yerel tarayıcı verisi (" + (err && err.code ? err.code : "erişim reddedildi") + ")");
+        const code = err && err.code ? err.code : "PERMISSION_DENIED";
+        setSyncStatus("Firebase: Kural Hatası");
+        setSourceStatus("Veritabanı erişimi reddedildi (" + code + "). Database Rules kontrol edin.");
       });
     }
 
     function triggerGoogleSignIn() {
-      if (!window.firebase || !firebase.auth) return;
+      if (!window.firebase || !firebase.auth) {
+        setSyncStatus("Firebase: Auth Yok");
+        return;
+      }
       const provider = new firebase.auth.GoogleAuthProvider();
-      setSyncStatus("Firebase: Google Girişi...");
-      setAuthStatus("Google Oturumu: Pencere açılıyor...");
+      setSyncStatus("Firebase: Google Girişi Bekleniyor");
+      setAuthStatus("Google Oturumu: Giriş penceresi açılıyor...");
+
       firebase.auth().signInWithPopup(provider)
         .then((res) => {
           const email = res && res.user && res.user.email ? res.user.email : "Giriş yapıldı";
@@ -673,11 +680,13 @@
           attachRoomListener();
         })
         .catch((err) => {
-          if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          const code = err && err.code ? err.code : "unknown";
+          if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+            setAuthStatus("Google Oturumu: Yönlendirme ile giriş yapılıyor...");
             firebase.auth().signInWithRedirect(provider);
           } else {
-            setSyncStatus("Firebase: Giriş Bekleniyor");
-            setAuthStatus("Google Oturumu: Açılmadı (" + (err && err.code ? err.code : "iptal/hata") + ")");
+            setSyncStatus("Firebase: Giriş Gerekli");
+            setAuthStatus("Google Oturumu Hatası (" + code + ") — 'Google ile Giriş Yap' butonuna basın.");
           }
         });
     }
@@ -694,7 +703,7 @@
         }
         fbDb = firebase.database();
         listenerStartedForRoom = "";
-        setSyncStatus("Firebase: Bağlanıyor...");
+        setSyncStatus("Firebase: Oturum Kontrol Ediliyor");
 
         if (firebase.auth) {
           firebase.auth().onAuthStateChanged((user) => {
@@ -702,14 +711,15 @@
               setAuthStatus("Google Oturumu: " + (user.email || user.uid));
               attachRoomListener();
             } else {
-              setAuthStatus("Google Oturumu: Giriş bekleniyor");
+              setAuthStatus("Google Oturumu: Açık değil");
               triggerGoogleSignIn();
             }
           });
         } else {
-          setAuthStatus("Google Oturumu: Auth modülü yok");
           attachRoomListener();
         }
-      } catch {
-        setSyncStatus("Firebase: Yerel Mod");
-        setAuthStatus("Google Oturumu: Başlatı
+      } catch (e) {
+        setSyncStatus("Firebase: Hata");
+        setAuthStatus("Google Oturumu Başlatılamadı: " + (e && e.message ? e.message : "hata"));
+      }
+    }
