@@ -55,7 +55,6 @@
     button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
     button.like-btn { background: #fff0f3; color: #be123c; border: 1px solid #fecdd3; }
     button.like-btn.liked { background: #e11d48; color: #fff; border-color: #e11d48; }
-    button.browser-btn { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
@@ -111,9 +110,6 @@
     <section class="panel" id="ozellikler">
       <h2>Özellikler &amp; Hızlı Erişim</h2>
       <div class="row">
-        <button class="browser-btn" type="button" onclick="openInBrowser('https://kemalover.github.io/evArama/')">
-          Browser'da Aç (evArama)
-        </button>
         <button class="secondary" type="button" onclick="copyInviteLink()">
           Davet Linkini Kopyala (Verisiz)
         </button>
@@ -125,7 +121,7 @@
         </button>
       </div>
       <p class="sub" style="margin-top:8px;">
-        <strong>Browser'da Aç:</strong> İlgili sayfa veya ilan bağlantısını yeni tarayıcı sekmesinde (<code>target="_blank" rel="noopener noreferrer"</code>) açar; tarayıcı engellerse bağlantıyı kolayca kopyalayabilirsiniz. Davet bağlantısında yalnızca oda kodu taşınır, beğeni ve özel notlar URL'ye eklenmez.
+        Davet bağlantısında yalnızca oda kodu taşınır; beğeni ve özel notlar URL'ye eklenmez. Notlardaki hassas kalıplar otomatik maskelenir.
       </p>
     </section>
 
@@ -204,13 +200,8 @@
     <section id="listingsGrid" class="grid"></section>
 
     <section class="panel">
-      <h2>Firebase Realtime Database Bağlantı &amp; Kural Şablonu</h2>
-      <div class="row" style="margin-bottom:10px;">
-        <input type="text" id="fbApiKeyInput" style="flex:1; min-width:240px;" placeholder="Firebase API Key" />
-        <input type="text" id="fbDbUrlInput" style="flex:1.4; min-width:280px;" placeholder="https://evarama-default-rtdb.europe-west1.firebasedatabase.app" />
-        <button type="button" class="secondary" onclick="saveFirebaseConfig()">Firebase Bağlantısını Güncelle</button>
-      </div>
-      <p class="sub">Realtime Database kurallarında kimliği doğrulanmış (<code>auth != null</code>) erişim kullanın:</p>
+      <h2>Firebase Güvenlik Kuralı (Over-Ankara-2027)</h2>
+      <p class="sub">Realtime Database kurallarında kimliği doğrulanmış (<code>auth != null</code>) erişim kuralı:</p>
       <pre>{
   "rules": {
     "rooms": {
@@ -226,9 +217,8 @@
 
   <script>
     const STORAGE_KEY = "overs_ev_ariyor_state_v2";
-    const FB_CFG_KEY = "overs_ev_ariyor_fb_cfg_v1";
 
-    const DEFAULT_FB_CONFIG = {
+    const FB_CONFIG = {
       apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
       databaseURL: "https://evarama-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "evarama"
@@ -282,22 +272,6 @@
       ]
     };
 
-    function loadFbConfig() {
-      try {
-        const raw = localStorage.getItem(FB_CFG_KEY);
-        if (!raw) return { ...DEFAULT_FB_CONFIG };
-        const p = JSON.parse(raw);
-        return {
-          apiKey: (p.apiKey || DEFAULT_FB_CONFIG.apiKey).trim(),
-          databaseURL: (p.databaseURL || DEFAULT_FB_CONFIG.databaseURL).trim(),
-          projectId: (p.projectId || DEFAULT_FB_CONFIG.projectId).trim()
-        };
-      } catch {
-        return { ...DEFAULT_FB_CONFIG };
-      }
-    }
-
-    let fbConfig = loadFbConfig();
     let fbDb = null;
     let fbRoomRef = null;
     let isRemoteUpdating = false;
@@ -367,17 +341,13 @@
     }
 
     function connectFirebaseRoom() {
-      if (!window.firebase || !fbConfig.apiKey || !fbConfig.databaseURL) {
+      if (!window.firebase || !FB_CONFIG.apiKey || !FB_CONFIG.databaseURL) {
         setSyncStatus("Firebase: Yerel Mod");
         return;
       }
       try {
         if (!firebase.apps.length) {
-          firebase.initializeApp({
-            apiKey: fbConfig.apiKey,
-            databaseURL: fbConfig.databaseURL,
-            projectId: fbConfig.projectId || "evarama"
-          });
+          firebase.initializeApp(FB_CONFIG);
         }
         fbDb = firebase.database();
         const safeRoomKey = encodeURIComponent(state.room);
@@ -395,294 +365,4 @@
               state.listings = val.listings;
               saveLocalOnly();
               render();
-              isRemoteUpdating = false;
-              setSyncStatus("Firebase: Canlı");
-            } else {
-              pushToFirebase();
-            }
-          }, () => {
-            setSyncStatus("Firebase: Yerel Mod");
-          });
-        };
-
-        if (firebase.auth) {
-          firebase.auth().signInAnonymously()
-            .then(startListener)
-            .catch(startListener);
-        } else {
-          startListener();
-        }
-      } catch {
-        setSyncStatus("Firebase: Yerel Mod");
-      }
-    }
-
-    function saveFirebaseConfig() {
-      const nextKey = sanitizeText(document.getElementById("fbApiKeyInput").value);
-      const nextUrl = document.getElementById("fbDbUrlInput").value.trim();
-      if (!nextKey || !isSafeHttpsUrl(nextUrl)) {
-        alert("Geçerli bir API Key ve https:// Firebase databaseURL girin.");
-        return;
-      }
-      fbConfig = { apiKey: nextKey, databaseURL: nextUrl, projectId: "evarama" };
-      localStorage.setItem(FB_CFG_KEY, JSON.stringify(fbConfig));
-      connectFirebaseRoom();
-    }
-
-    function sanitizeText(val) {
-      return String(val || "")
-        .replace(/\b0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b/g, "[TELEFON GİZLENDİ]")
-        .replace(/\b\d{11}\b/g, "[KİMLİK/NO GİZLENDİ]")
-        .replace(/\bTR\d{2}[\sA-Z0-9]{20,28}\b/gi, "[IBAN GİZLENDİ]")
-        .replace(/\b(no|kapı\s*no|daire\s*no)\s*[:.]?\s*\d+\b/gi, "[KAPI NO GİZLENDİ]")
-        .trim();
-    }
-
-    function hasSensitivePattern(val) {
-      return /(\b0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b|\b\d{11}\b|\bTR\d{2}[\sA-Z0-9]{16,}\b|\b(kapı\s*no|daire\s*no)\s*[:.]?\s*\d+\b)/i.test(val || "");
-    }
-
-    function checkSensitiveNote() {
-      const noteVal = document.getElementById("newNote").value;
-      document.getElementById("sensitiveWarning").style.display = hasSensitivePattern(noteVal) ? "block" : "none";
-    }
-
-    function isSafeHttpsUrl(url) {
-      try {
-        const u = new URL(url);
-        return u.protocol === "https:";
-      } catch {
-        return false;
-      }
-    }
-
-    function openInBrowser(url) {
-      if (!isSafeHttpsUrl(url)) {
-        alert("Yalnızca güvenli https:// bağlantıları açılabilir.");
-        return;
-      }
-      const win = window.open(url, "_blank", "noopener,noreferrer");
-      if (!win && navigator.clipboard) {
-        navigator.clipboard.writeText(url).catch(() => {});
-      }
-    }
-
-    function openPortal(portal) {
-      const links = {
-        sahibinden: "https://www.sahibinden.com/satilik-daire/ankara?price_max=13000000",
-        hepsiemlak: "https://www.hepsiemlak.com/ankara-satilik/daire?maxPrice=13000000"
-      };
-      openInBrowser(links[portal] || links.sahibinden);
-    }
-
-    function copyInviteLink() {
-      const baseUrl = "https://kemalover.github.io/evArama/";
-      const invite = baseUrl + "?room=" + encodeURIComponent(state.room);
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(invite).then(() => {
-          alert("Verisiz davet linki kopyalandı: " + invite);
-        }).catch(() => {
-          prompt("Davet linki:", invite);
-        });
-      } else {
-        prompt("Davet linki:", invite);
-      }
-    }
-
-    function applyRoom() {
-      const val = sanitizeText(document.getElementById("roomInput").value);
-      state.room = val || "Over-Ankara-2027";
-      document.getElementById("roomInput").value = state.room;
-      saveLocalOnly();
-      connectFirebaseRoom();
-      render();
-    }
-
-    function calcTurnkey(item) {
-      const deedFee = Math.round(item.price * 0.02);
-      const commission = item.agencyFee ? Math.round(item.price * 0.024) : 0;
-      const appraisalAndBank = 38000;
-      const total = item.price + deedFee + commission + appraisalAndBank;
-      return { deedFee, commission, appraisalAndBank, total };
-    }
-
-    function calcComparableBadge(item, allItems) {
-      const unitPrice = item.price / Math.max(item.netM2, 1);
-      const peers = allItems.filter(x => x.id !== item.id && x.district === item.district);
-      const avgUnit = peers.length
-        ? peers.reduce((s, x) => s + x.price / Math.max(x.netM2, 1), 0) / peers.length
-        : unitPrice;
-      const diffPct = avgUnit ? Math.round(((unitPrice - avgUnit) / avgUnit) * 100) : 0;
-      if (diffPct <= -5) return { text: `Emsal Altı (${diffPct}% m²)`, cls: "good" };
-      if (diffPct >= 6) return { text: `Emsal Üstü (+${diffPct}% m²)`, cls: "high" };
-      return { text: `Emsal Dengede (${diffPct >= 0 ? "+" : ""}${diffPct}% m²)`, cls: "warn" };
-    }
-
-    function formatTL(n) {
-      return new Intl.NumberFormat("tr-TR").format(Math.round(n)) + " TL";
-    }
-
-    function addListing(e) {
-      e.preventDefault();
-      const title = sanitizeText(document.getElementById("newTitle").value);
-      const district = document.getElementById("newDistrict").value;
-      const rooms = document.getElementById("newRooms").value;
-      const netM2 = Number(document.getElementById("newM2").value) || 130;
-      const price = Number(document.getElementById("newPrice").value) || 9500000;
-      const agencyFee = document.getElementById("newAgency").checked;
-      const rawUrl = document.getElementById("newUrl").value.trim();
-      const url = isSafeHttpsUrl(rawUrl)
-        ? rawUrl
-        : "https://www.sahibinden.com/satilik-daire/ankara?price_max=13000000";
-      const note = sanitizeText(document.getElementById("newNote").value);
-
-      state.listings.unshift({
-        id: "l_" + Date.now(),
-        title,
-        district,
-        rooms,
-        netM2,
-        price,
-        priceHistory: [{ price, label: "İlk Kayıt" }],
-        agencyFee,
-        url,
-        priority: "İnceleniyor",
-        note,
-        likes: { "Ben": false, "Eşim": false }
-      });
-
-      e.target.reset();
-      document.getElementById("newM2").value = 135;
-      document.getElementById("newPrice").value = 9850000;
-      document.getElementById("sensitiveWarning").style.display = "none";
-      saveState();
-      render();
-    }
-
-    function toggleLike(id) {
-      const profile = document.getElementById("profileSelect").value;
-      const item = state.listings.find(x => x.id === id);
-      if (!item) return;
-      item.likes[profile] = !item.likes[profile];
-      saveState();
-      render();
-    }
-
-    function changePriority(id, priority) {
-      const item = state.listings.find(x => x.id === id);
-      if (!item) return;
-      item.priority = priority;
-      saveState();
-      render();
-    }
-
-    function updatePrice(id) {
-      const item = state.listings.find(x => x.id === id);
-      if (!item) return;
-      const input = prompt("Yeni fiyatı TL cinsinden girin:", String(item.price));
-      if (!input) return;
-      const nextPrice = Number(String(input).replace(/[^\d]/g, ""));
-      if (!nextPrice || nextPrice < 500000) return;
-      item.priceHistory = item.priceHistory || [{ price: item.price, label: "Önceki" }];
-      item.priceHistory.push({ price: nextPrice, label: "Güncelleme" });
-      item.price = nextPrice;
-      saveState();
-      render();
-    }
-
-    function render() {
-      const profile = document.getElementById("profileSelect").value;
-      const district = document.getElementById("districtFilter").value;
-      const priority = document.getElementById("priorityFilter").value;
-      const onlyLiked = document.getElementById("onlyLiked").checked;
-
-      const filtered = state.listings.filter(item => {
-        if (district !== "ALL" && item.district !== district) return false;
-        if (priority !== "ALL" && item.priority !== priority) return false;
-        if (onlyLiked && !item.likes[profile]) return false;
-        return true;
-      });
-
-      const grid = document.getElementById("listingsGrid");
-      grid.innerHTML = "";
-
-      filtered.forEach(item => {
-        const cost = calcTurnkey(item);
-        const comp = calcComparableBadge(item, state.listings);
-        const isLiked = Boolean(item.likes[profile]);
-        const bothLiked = Boolean(item.likes["Ben"] && item.likes["Eşim"]);
-        const firstPrice = item.priceHistory && item.priceHistory.length > 1 ? item.priceHistory[0].price : null;
-        const priceDiff = firstPrice !== null ? item.price - firstPrice : 0;
-
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-top">
-            <div>
-              <strong>${escapeHtml(item.title)}</strong>
-              <div class="sub">${escapeHtml(item.district)} · ${escapeHtml(item.rooms)} · ${item.netM2} m² net</div>
-            </div>
-            <div class="price">${formatTL(item.price)}</div>
-          </div>
-
-          <div class="pill-row">
-            <span class="pill ${comp.cls}">${escapeHtml(comp.text)}</span>
-            ${bothLiked ? '<span class="pill good">★ Ortak Favori (Ben + Eşim)</span>' : ""}
-            ${priceDiff < 0 ? `<span class="pill good">↓ ${formatTL(Math.abs(priceDiff))} Düştü</span>` : ""}
-            ${priceDiff > 0 ? `<span class="pill high">↑ ${formatTL(priceDiff)} Arttı</span>` : ""}
-          </div>
-
-          <div class="cost-box">
-            <strong>Anahtar Teslim Toplam Maliyet: ${formatTL(cost.total)}</strong><br />
-            Tapu Harcı (%2): ${formatTL(cost.deedFee)} · Komisyon: ${formatTL(cost.commission)} · Ekspertiz/Dosya: ${formatTL(cost.appraisalAndBank)}
-          </div>
-
-          <div class="row">
-            <label class="sub">Öncelik:
-              <select onchange="changePriority('${item.id}', this.value)">
-                <option value="Gezilecek" ${item.priority === "Gezilecek" ? "selected" : ""}>1. Öncelik: Gezilecek</option>
-                <option value="Yedek" ${item.priority === "Yedek" ? "selected" : ""}>2. Öncelik: Yedek Liste</option>
-                <option value="İnceleniyor" ${item.priority === "İnceleniyor" ? "selected" : ""}>İnceleniyor</option>
-                <option value="Elendi" ${item.priority === "Elendi" ? "selected" : ""}>Elendi</option>
-              </select>
-            </label>
-            <button type="button" class="secondary" onclick="updatePrice('${item.id}')">Fiyat Güncelle</button>
-          </div>
-
-          ${item.note ? `<div class="sub">Not: ${escapeHtml(item.note)}</div>` : ""}
-
-          <div class="actions">
-            <button type="button" class="like-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${item.id}')">
-              ${isLiked ? "♥ Beğenildi" : "♥ Beğen"}
-            </button>
-            <button type="button" class="browser-btn" onclick="openInBrowser('${escapeAttr(item.url)}')">
-              Browser'da Aç
-            </button>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/`/g, "&#96;");
-    }
-
-    document.getElementById("roomInput").value = state.room;
-    document.getElementById("fbApiKeyInput").value = fbConfig.apiKey;
-    document.getElementById("fbDbUrlInput").value = fbConfig.databaseURL;
-    saveLocalOnly();
-    render();
-    connectFirebaseRoom();
-  </script>
-</body>
-</html>
+              isRemoteUpdating
