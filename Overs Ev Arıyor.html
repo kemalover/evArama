@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overs Ev Arıyor — Ortak Aile &amp; Bulut Emlak Takip</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulse-badge {
+      0% { transform: scale(0.96); opacity: 0.9; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .favorite-pulse {
+      animation: pulse-badge 0.45s ease-out 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Üst Başlık & Aile Odası Çubuğu -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">Overs Ev Arıyor</h1>
+            <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+              <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-sky-500"></span>
+              <span id="cloudStatusText">Over-Ankara-2027 • Bulut Hazır</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Çayyolu • Ümitköy • Yaşamkent • Alacaatlı • Dodurga • Türkkonut • Gölbaşı (İncek/Kızılcaşar/Taşpınar) &amp; Komşular
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Ben / Eşim Profil Seçici -->
+        <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Kullanıcı Profili Seçimi">
+          <button
+            type="button"
+            data-profile="Ben"
+            class="profile-switch-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-xs transition cursor-pointer"
+          >
+            Ben
+          </button>
+          <button
+            type="button"
+            data-profile="Eşim"
+            class="profile-switch-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+          >
+            Eşim
+          </button>
+        </div>
+
+        <!-- Maliyet Parametreleri -->
+        <button
+          id="openCostSettingsBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+          title="Tapu harcı, emlakçı komisyonu ve masrafları düzenleyin"
+        >
+          <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden sm:inline">Maliyet Ayarı</span>
+        </button>
+
+        <!-- Oda & Güvenlik Ayarları -->
+        <button
+          id="openRoomModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="roomCodeHeaderBadge">Oda: Over-Ankara-2027</span>
+        </button>
+
+        <!-- Yeni İlan Ekle -->
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>İlan Ekle</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Üst Özet & İstatistik Banner -->
+    <section class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-4 sm:p-5 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-200">
+            <span>Overs Ev Arıyor • Ortak Aile Seçim &amp; Maliyet Paneli</span>
+            <span class="px-2 py-0.5 rounded bg-white/15 text-white normal-case font-mono" id="activeRoomBannerText">Oda: Over-Ankara-2027</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold">
+            Kartlarda <span class="underline decoration-rose-300 decoration-2 underline-offset-4">♥ Beğen</span> butonuyla oy verin, <span class="underline decoration-emerald-300 decoration-2 underline-offset-4">İlana Git</span> ile tek tıkla ilan sayfasını açın.
+          </h2>
+          <p class="text-xs sm:text-sm text-emerald-100/90 max-w-3xl">
+            3+1, 3,5+1, 4+1 ve üzeri • Ebeveyn banyolu • Çamaşır odası ve/veya kilerli • 0–15 yaş • Site içi • Kapalı+açık otoparklı • Krediye uygun • 10M TL ana baz &amp; 12–13M TL esnek bant.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 shrink-0 text-center">
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl px-2.5 py-2 border border-white/15">
+            <div id="statTotal" class="text-lg font-extrabold">0</div>
+            <div class="text-[11px] text-emerald-100">Aktif İlan</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl px-2.5 py-2 border border-white/15">
+            <div id="statPriorityVisit" class="text-lg font-extrabold text-emerald-300">0</div>
+            <div class="text-[11px] text-emerald-100">Gezilecek</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl px-2.5 py-2 border border-white/15">
+            <div id="statMutual" class="text-lg font-extrabold text-amber-300">0</div>
+            <div class="text-[11px] text-emerald-100">Ortak Favori</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs rounded-xl px-2.5 py-2 border border-white/15">
+            <div id="statPriceDrops" class="text-lg font-extrabold text-sky-300">0</div>
+            <div class="text-[11px] text-emerald-100">Fiyat Düşen</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Özellikler Bölümü (Browser'da Aç Dahil) -->
+    <section id="featuresSection" aria-label="Özellikler" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Özellikler</h2>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Overs Ev Arıyor tarayıcı erişimi, ortak aile eşleşmesi ve maliyet/emsal araçları
+          </p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 self-start sm:self-auto font-mono">
+          Over-Ankara-2027
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Browser'da Aç Aracı -->
+        <div class="lg:col-span-2 rounded-2xl border-2 border-emerald-300 bg-emerald-50/50 p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />
+                </svg>
+                Browser'da Aç
+              </span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-950">
+                Yeni Sekme &amp; Kopyala
+              </span>
+            </div>
+            <p class="text-xs text-slate-700">
+              Seçili ilanı veya güncel uygulamayı ayrı bir tarayıcı sekmesinde (<code>target="_blank"</code>) açın veya güvenli bağlantıyı panoya kopyalayın.
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label for="browserTargetSelect" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                Açılacak Hedef İlan / Sayfa (https://)
+              </label>
+              <select
+                id="browserTargetSelect"
+                class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              ></select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                id="openInBrowserActionLink"
+                href="https://www.sahibinden.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+                <span>Browser'da Aç</span>
+              </a>
+
+              <button
+                id="copyBrowserTargetBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition cursor-pointer"
+              >
+                <span>Linki Kopyala</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Öncelik & Ortak Favori -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+          <div class="text-xs font-extrabold text-slate-900">Öncelik Listesi &amp; Ortak Favori</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Kartları <strong>1. Öncelik: Gezilecek</strong>, <strong>2. Öncelik: Yedek Liste</strong>, <strong>Değerlendiriliyor</strong> veya <strong>Elendi</strong> (red nedeni etiketiyle) olarak sınıflandırın.
+          </p>
+        </div>
+
+        <!-- Güvenlik & Gizlilik Koruması -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+          <div class="text-xs font-extrabold text-slate-900">Güvenlik &amp; Gizlilik Koruması</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Davet linkine beğeni/kişisel veri gömülmez; notlardaki telefon, TC, IBAN ve açık adres bilgileri otomatik maskelenir ve uyarılır.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Akıllı Filtre Önerisi & Öncelik/Favori Sekmeleri -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">
+              Akıllı Filtre Önerisi — Overs Ev Arıyor (<span id="activeProfileBadge" class="text-emerald-700">Aktif Profil: Ben</span>)
+            </h3>
+          </div>
+          <p id="adaptationSummary" class="text-xs sm:text-sm text-slate-600">
+            Kartlardaki "♥ Beğen" butonuna basarak veya "Gezilecekler" listesine alarak ortak öneriler oluşturabilirsiniz.
+          </p>
+          <div id="learnedTags" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="applyLearnedFiltersBtn"
+            type="button"
+            disabled
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            Akıllı Filtreyi Uygula
+          </button>
+
+          <button
+            id="onlyPriorityVisitBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+          >
+            <span>📍 Öncelikli Gezilecekler</span>
+          </button>
+
+          <button
+            id="onlyMutualBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+          >
+            <span>★ Ortak Favoriler</span>
+          </button>
+
+          <button
+            id="onlyLikedBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+          >
+            <span>♥ Tüm Aile Beğenileri</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtre Kontrolleri -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div>
+          <label for="filterNeighborhood" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            Semt / Bölge
+          </label>
+          <select
+            id="filterNeighborhood"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ALL">Tüm Bölgeler (Ana + Komşu)</option>
+            <option value="Türkkonut">Türkkonut</option>
+            <option value="Dodurga">Dodurga</option>
+            <option value="Yaşamkent">Yaşamkent</option>
+            <option value="Alacaatlı">Alacaatlı</option>
+            <option value="Çayyolu">Çayyolu</option>
+            <option value="Ümitköy">Ümitköy</option>
+            <option value="Gölbaşı">Gölbaşı (İncek / Kızılcaşar / Taşpınar)</option>
+            <option value="Bağlıca">Bağlıca (Komşu)</option>
+            <option value="Koru / Konutkent">Koru / Konutkent (Komşu)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterPriority" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            Öncelik Durumu
+          </label>
+          <select
+            id="filterPriority"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ACTIVE">Aktif Liste (Elendi Hariç)</option>
+            <option value="ALL">Tümü (Elendi Dahil)</option>
+            <option value="VISIT_1">1. Öncelik: Gezilecek</option>
+            <option value="BACKUP_2">2. Öncelik: Yedek Liste</option>
+            <option value="REVIEWING">Değerlendiriliyor</option>
+            <option value="ELIMINATED">Elendi</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterTier" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            Fiyat Katmanı
+          </label>
+          <select
+            id="filterTier"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ALL">Tümü (10M Baz + 12-13M Esnek)</option>
+            <option value="BASE_10M">10M TL Ana Baz (≤ 10.000.000 TL)</option>
+            <option value="FLEX_13M">12-13M TL Esnek Bant (Tam Kriter)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterRooms" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            Oda Sayısı
+          </label>
+          <select
+            id="filterRooms"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ALL">Tüm Odalar (3+1, 3,5+1, 4+1+)</option>
+            <option value="3+1">3+1</option>
+            <option value="3,5+1">3,5+1</option>
+            <option value="4+1">4+1 ve Üzeri</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sortMode" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+            Sıralama Önceliği
+          </label>
+          <select
+            id="sortMode"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="SMART_LIKES">Gezilecek &amp; Ortak Favori Öncelikli</option>
+            <option value="EMSAL_VALUE">Emsal Avantajı (En Fırsat m²)</option>
+            <option value="TURNKEY_ASC">Toplam Maliyet: Düşükten Yükseğe</option>
+            <option value="PRICE_DESC">İlan Fiyatı: Yüksekten Düşüğe</option>
+            <option value="AGE_ASC">Bina Yaşı: En Yeni (0-15 Yıl)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Hızlı Seçim:</span>
+          <button type="button" data-quick-tier="ALL" class="quick-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer">
+            Tümü
+          </button>
+          <button type="button" data-quick-tier="BASE_10M" class="quick-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            10M TL Ana Baz
+          </button>
+          <button type="button" data-quick-tier="FLEX_13M" class="quick-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            12-13M TL Esnek Bant
+          </button>
+          <button type="button" data-quick-room="3,5+1" class="quick-room-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            3,5+1
+          </button>
+          <button type="button" data-quick-room="4+1" class="quick-room-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            4+1 ve Üzeri
+          </button>
+          <button type="button" id="quickPriceDropBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            ↓ Fiyatı Düşenler
+          </button>
+        </div>
+
+        <button
+          id="clearFiltersBtn"
+          type="button"
+          class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2 cursor-pointer"
+        >
+          Filtreleri Temizle
+        </button>
+      </div>
+    </section>
+
+    <!-- İlan Kartları Izgarası -->
+    <section aria-label="İlan Listesi">
+      <div id="listingsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3 mt-4">
+        <h3 class="text-base font-bold text-slate-800">Seçili kriterlere uygun ilan bulunamadı</h3>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">
+          Filtreleri genişletebilir, "Elendi" dahil görünümü açabilir veya sağ üstteki <strong>İlan Ekle</strong> butonuyla yeni bir ilanı havuza ekleyebilirsiniz.
+        </p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition cursor-pointer"
+        >
+          Tüm Aktif İlanları Göster
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alt Bilgi -->
+  <footer class="bg-white border-t border-slate-200 mt-10 py-5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Overs Ev Arıyor • Oda: Over-Ankara-2027 • Öncelik Listesi, Anahtar Teslim Maliyet &amp; Emsal Analizi</span>
+      <span>Tek tıkla "İlana Git" • "♥ Beğen" butonuyla favori seçimi</span>
+    </div>
+  </footer>
+
+  <!-- Maliyet Ayarları Modalı -->
+  <div id="costSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Anahtar Teslim Maliyet Parametreleri</h3>
+          <p class="text-xs text-slate-300">Tüm ilanların toplam maliyet hesabında kullanılır</p>
+        </div>
+        <button id="closeCostSettingsBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Kapat">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="costSettingsForm" class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tapu Harcı Oranı</label>
+          <select id="cfgTapuRate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="0.02">%2 (Standart Alıcı Payı)</option>
+            <option value="0.04">%4 (Alıcı + Satıcı Tamamı Alıcıda)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Varsayılan Emlakçı Hizmet Bedeli</label>
+          <select id="cfgAgentRate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="0.024">%2 + %20 KDV (%2,40 — Yasal Tavan)</option>
+            <option value="0.02">%2 (KDV Dahil Pazarlıklı)</option>
+            <option value="0">%0 (Sahibinden / Komisyonsuz)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Ekspertiz, Döner Sermaye &amp; Kredi Dosya Masrafı (TL)</label>
+          <input
+            id="cfgFixedFees"
+            type="number"
+            min="0"
+            step="1000"
+            value="32000"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">SPK ekspertiz raporu, tapu döner sermaye harcı ve kredi tahsis/ipotek masrafı tahmini toplamı.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
+            Hesaplamaya Uygula
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fiyat Güncelleme Modalı -->
+  <div id="priceUpdateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">İlan Fiyatını Güncelle</h3>
+          <p id="priceUpdateListingTitle" class="text-xs text-emerald-200 truncate max-w-xs"></p>
+        </div>
+        <button id="closePriceUpdateBtn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Kapat">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="priceUpdateForm" class="p-5 space-y-4 text-sm">
+        <input type="hidden" id="priceUpdateListingId" />
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-500">İlk Listelenen Fiyat:</span>
+            <span id="priceUpdateInitialText" class="font-bold text-slate-800"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Mevcut Fiyat:</span>
+            <span id="priceUpdateCurrentText" class="font-bold text-emerald-800"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="newPriceInput" class="block text-xs font-semibold text-slate-700 mb-1">Yeni İlan Fiyatı (TL) *</label>
+          <input
+            id="newPriceInput"
+            type="number"
+            required
+            min="1000000"
+            step="25000"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div id="priceHistoryListBox" class="space-y-1.5">
+          <span class="block text-xs font-semibold text-slate-600">Fiyat Geçmişi:</span>
+          <div id="priceHistoryEntries" class="max-h-28 overflow-y-auto space-y-1 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-200"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelPriceUpdateBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            Vazgeç
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
+            Fiyatı Kaydet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Oda, Güvenlik & Firebase Kuralları Modalı -->
+  <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 bg-emerald-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-base">Overs Ev Arıyor — Oda &amp; Güvenlik Ayarları</h3>
+          <p class="text-xs text-emerald-200">Varsayılan oda: Over-Ankara-2027 • Güvenli davet &amp; Firebase Rules</p>
+        </div>
+        <button id="closeRoomModalBtn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Kapat">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm overflow-y-auto">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1 text-xs text-emerald-950">
+          <p class="font-bold">Güvenli Davet Bağlantısı (Verisiz URL)</p>
+          <p>
+            Davet linki yalnızca oda adını ve seçili görünüm filtrelerini taşır; beğeni, öncelik veya kişisel not verileri URL içinde paylaşılmaz.
+          </p>
+        </div>
+
+        <div>
+          <label for="roomCodeInput" class="block text-xs font-semibold text-slate-700 mb-1">Ortak Aile Odası Kodu</label>
+          <div class="flex gap-2">
+            <input
+              id="roomCodeInput"
+              type="text"
+              value="Over-Ankara-2027"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button
+              id="switchRoomBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 cursor-pointer"
+            >
+              Odaya Bağlan
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="roomAccessKeyInput" class="block text-xs font-semibold text-slate-700 mb-1">
+            İsteğe Bağlı Oda Erişim Anahtarı (Aile İçi Doğrulama)
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="roomAccessKeyInput"
+              type="password"
+              placeholder="Örn: ankara-aile-anahtari"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button
+              id="saveAccessKeyBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white shrink-0 cursor-pointer"
+            >
+              Anahtarı Kaydet
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">
+            Erişim anahtarı URL'ye eklenmez; yalnızca bu cihazda saklanır.
+          </p>
+        </div>
+
+        <div>
+          <label for="inviteLinkInput" class="block text-xs font-semibold text-slate-700 mb-1">
+            Eşiniz İçin Güvenli Davet Bağlantısı (Yalnızca Oda Kodu)
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="inviteLinkInput"
+              type="text"
+              readonly
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700"
+            />
+            <button
+              id="copyInviteLinkBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shrink-0 cursor-pointer"
+            >
+              Linki Kopyala
+            </button>
+          </div>
+        </div>
+
+        <!-- Kopyalanabilir Firebase Rules (auth != null) Şablonu -->
+        <details class="border border-slate-200 rounded-xl p-3 bg-slate-50/70" open>
+          <summary class="text-xs font-bold text-slate-800 cursor-pointer select-none">
+            Firebase Güvenlik Kuralları Şablonu (auth != null)
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px] text-slate-600">
+              Firebase konsolunda açık erişim (<code>true</code>) yerine oturum açmış kullanıcıları (<code>auth != null</code>) zorunlu tutan kural şablonu:
+            </p>
+            <pre id="firebaseRulesCodeBlock" class="rounded-xl bg-slate-900 text-emerald-200 p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/public/data/family_rooms/{roomId} {
+      allow read, write: if request.auth != null
+        &amp;&amp; roomId is string
+        &amp;&amp; roomId.size() &gt;= 4
+        &amp;&amp; roomId.size() &lt;= 80;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}</pre>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Kimliği doğrulanmış oturum (<code>auth != null</code>) zorunludur.</span>
+              <button
+                id="copyFirebaseRulesBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+              >
+                Rules Kopyala
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Gelişmiş: Özel Firebase Yapılandırması -->
+        <details class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+          <summary class="text-xs font-bold text-slate-800 cursor-pointer select-none">
+            Gelişmiş: Özel Google Firebase Yapılandırması (JSON)
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <textarea
+              id="customFirebaseConfigInput"
+              rows="3"
+              placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+              class="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            ></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                id="clearCustomFirebaseBtn"
+                type="button"
+                class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
+              >
+                Varsayılana Dön
+              </button>
+              <button
+                id="saveCustomFirebaseBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+              >
+                Yapılandırmayı Kaydet
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span id="cloudUidDisplay">Oturum: Güvenli Yerel / Bulut Modu</span>
+          <button id="resetRoomLikesBtn" type="button" class="text-rose-600 hover:text-rose-800 font-semibold underline cursor-pointer">
+            Oda Verilerini Sıfırla
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yeni İlan Ekleme Modalı -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base">Overs Ev Arıyor — Yeni İlan Ekle</h3>
+        <button id="closeAddModalBtn" type="button" class="text-slate-300 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Kapat">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="addListingForm" class="p-5 space-y-3.5 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">İlan Başlığı *</label>
+          <input
+            type="text"
+            name="title"
+            required
+            placeholder="Örn: Yaşamkent Site İçi 3,5+1 Kilerli Ebeveyn Banyolu"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Semt / Bölge *</label>
+            <select name="neighborhood" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="Türkkonut">Türkkonut</option>
+              <option value="Dodurga">Dodurga</option>
+              <option value="Yaşamkent">Yaşamkent</option>
+              <option value="Alacaatlı">Alacaatlı</option>
+              <option value="Çayyolu">Çayyolu</option>
+              <option value="Ümitköy">Ümitköy</option>
+              <option value="Gölbaşı">Gölbaşı (İncek / Kızılcaşar / Taşpınar)</option>
+              <option value="Bağlıca">Bağlıca</option>
+              <option value="Koru / Konutkent">Koru / Konutkent</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Satış Fiyatı (TL) *</label>
+            <input
+              type="number"
+              name="price"
+              required
+              min="1000000"
+              step="50000"
+              placeholder="9850000"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Oda Sayısı</label>
+            <select name="rooms" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="3+1">3+1</option>
+              <option value="3,5+1">3,5+1</option>
+              <option value="4+1">4+1 ve Üzeri</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Bina Yaşı (0-15)</label>
+            <input
+              type="number"
+              name="age"
+              min="0"
+              max="15"
+              value="5"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Net Alan (m²)</label>
+            <input
+              type="number"
+              name="areaNet"
+              min="70"
+              max="350"
+              value="145"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Aylık Aidat (TL)</label>
+            <input
+              type="number"
+              name="aidat"
+              min="0"
+              step="250"
+              value="3500"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Satış Tipi</label>
+            <select name="commissionFree" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="false">Emlak Ofisinden</option>
+              <option value="true">Sahibinden (Komisyonsuz)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Portal Kaynağı</label>
+            <select name="portal" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <option value="sahibinden.com">sahibinden.com</option>
+              <option value="hepsiemlak">hepsiemlak</option>
+              <option value="emlakjet">emlakjet</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Çamaşır Odası / Kiler Detayı</label>
+          <input
+            type="text"
+            name="laundryPantry"
+            value="Çamaşır odası + Kiler"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Danışman / Kişisel Not (Telefon/TC/IBAN/Açık Adres Maskelenir)</label>
+          <input
+            type="text"
+            name="advisorNote"
+            placeholder="Örn: Güney cephe, kiler geniş, hafta sonu gezi listesine alınabilir."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <p id="sensitiveWarningText" class="hidden text-[11px] font-semibold text-rose-700 mt-1">
+            Uyarı: Notunuzda telefon, TC/kimlik/kart, IBAN veya açık kapı/no adresi algılandı; kayıt sırasında otomatik maskelenecektir.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">İlan Bağlantısı (Yalnızca https:// URL) *</label>
+          <input
+            type="url"
+            name="url"
+            required
+            placeholder="https://www.sahibinden.com/..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="cancelAddBtn"
+            class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer"
+          >
+            Havuzuna Ekle
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bildirim Kutusu -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm" aria-live="polite"></div>
+
+  <!-- Firebase & Uygulama Mantığı -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_ROOM_ID = 'Over-Ankara-2027';
+    const LOCAL_KEYS = {
+      ROOM_ID: 'overs_ev_ariyor_room_v5',
+      PROFILE: 'overs_ev_ariyor_profile_v5',
+      CACHE_PREFIX: 'overs_ev_ariyor_cache_v5_',
+      ACCESS_KEY_PREFIX: 'overs_ev_ariyor_key_v5_',
+      CUSTOM_FB_CONFIG: 'overs_ev_ariyor_fb_cfg_v5'
+    };
+
+    // Semt bazlı güncel net m² emsal referans değerleri (TL / net m²)
+    const NEIGHBORHOOD_BENCHMARK_M2 = {
+      'Türkkonut': 69500,
+      'Dodurga': 73500,
+      'Yaşamkent': 76500,
+      'Alacaatlı': 78500,
+      'Çayyolu': 83500,
+      'Ümitköy': 86000,
+      'Gölbaşı': 69000,
+      'Bağlıca': 64000,
+      'Koru / Konutkent': 82500
+    };
+
+    // Başlangıç Seçili İlan Havuzu (Ankara Batı Koridoru + Gölbaşı + Yakın Komşuluklar)
+    const INITIAL_LISTINGS = [
+      {
+        id: 'trk-301',
+        title: 'Türkkonut Merkez Site İçi 3+1 — Kapalı+Açık Otopark & Kilerli',
+        neighborhood: 'Türkkonut',
+        initialPrice: 9800000,
+        price: 9450000,
+        priceHistory: [
+          { date: '24.11.2026', price: 9800000 },
+          { date: '03.12.2026', price: 9450000 }
+        ],
+        tier: 'BASE_10M',
+        rooms: '3+1',
+        areaNet: 138,
+        age: 6,
+        aidat: 2650,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Çamaşır nişi + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-turkkonut-mh?price_max=10000000',
+        advisorNote: '10M TL altında tüm donanımları eksiksiz sunan, fiyatı yeni düşen dengeli seçenek.'
+      },
+      {
+        id: 'dod-302',
+        title: 'Dodurga Beytepe-Yaşamkent Aksı Genç Site 3+1 Ebeveyn Banyolu',
+        neighborhood: 'Dodurga',
+        initialPrice: 9850000,
+        price: 9850000,
+        priceHistory: [{ date: '29.11.2026', price: 9850000 }],
+        tier: 'BASE_10M',
+        rooms: '3+1',
+        areaNet: 135,
+        age: 4,
+        aidat: 3200,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Çamaşır odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-dodurga-mh?price_max=10000000',
+        advisorNote: 'İskanlı, 4 yaşında genç site; kredi ekspertiz uyumu yüksek.'
+      },
+      {
+        id: 'ysm-303',
+        title: 'Yaşamkent Güney Çeperi Oturmuş Site İçi 3+1 Kapalı Otoparklı',
+        neighborhood: 'Yaşamkent',
+        initialPrice: 10350000,
+        price: 9950000,
+        priceHistory: [
+          { date: '18.11.2026', price: 10350000 },
+          { date: '01.12.2026', price: 9950000 }
+        ],
+        tier: 'BASE_10M',
+        rooms: '3+1',
+        areaNet: 130,
+        age: 11,
+        aidat: 3400,
+        commissionFree: true,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Kiler + Çamaşır alanı',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'hepsiemlak',
+        url: 'https://www.hepsiemlak.com/ankara-cankaya-yasamkent-satilik/daire?roomType=3-1&maxPrice=10000000',
+        advisorNote: 'Sahibinden komisyonsuz olması toplam anahtar teslim maliyette avantaj sağlar.'
+      },
+      {
+        id: 'alc-304',
+        title: 'Alacaatlı Bulvar Çeperi Tam Donanımlı Site 3,5+1 Çamaşır Odalı',
+        neighborhood: 'Alacaatlı',
+        initialPrice: 12900000,
+        price: 12450000,
+        priceHistory: [
+          { date: '20.11.2026', price: 12900000 },
+          { date: '04.12.2026', price: 12450000 }
+        ],
+        tier: 'FLEX_13M',
+        rooms: '3,5+1',
+        areaNet: 162,
+        age: 5,
+        aidat: 4250,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Ayrı Çamaşır Odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-alacaatli-mh?price_min=10000000&price_max=13000000',
+        advisorNote: 'Esnek bantta pazarlıkla güçlü pazarlık payı sunan 3,5+1 site içi daire.'
+      },
+      {
+        id: 'ysm-305',
+        title: 'Yaşamkent Prestij Sitesi 4+1 — Çift Otopark, Çamaşır Odası & Kiler',
+        neighborhood: 'Yaşamkent',
+        initialPrice: 12850000,
+        price: 12850000,
+        priceHistory: [{ date: '27.11.2026', price: 12850000 }],
+        tier: 'FLEX_13M',
+        rooms: '4+1',
+        areaNet: 178,
+        age: 7,
+        aidat: 4900,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Ayrı Çamaşır Odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-yasamkent-mh?price_min=10000000&price_max=13000000',
+        advisorNote: 'Geniş aile planlaması için tüm kriterleri eksiksiz karşılayan referans daire.'
+      },
+      {
+        id: 'cay-306',
+        title: 'Çayyolu & Ümitköy Sınırı Butik Site 3,5+1 — Kapalı Garajlı',
+        neighborhood: 'Çayyolu',
+        initialPrice: 12700000,
+        price: 12700000,
+        priceHistory: [{ date: '25.11.2026', price: 12700000 }],
+        tier: 'FLEX_13M',
+        rooms: '3,5+1',
+        areaNet: 152,
+        age: 9,
+        aidat: 3800,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Kiler + Çamaşır bölümü',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'hepsiemlak',
+        url: 'https://www.hepsiemlak.com/ankara-cankaya-cayyolu-satilik/daire?minPrice=10000000&maxPrice=13000000',
+        advisorNote: 'Ümitköy-Çayyolu hattında 15 yaş altı ve kapalı otoparklı düzenli site.'
+      },
+      {
+        id: 'umt-307',
+        title: 'Ümitköy Merkez Yakını Site İçi 3+1 — Ebeveyn Banyolu & Kilerli',
+        neighborhood: 'Ümitköy',
+        initialPrice: 12550000,
+        price: 12550000,
+        priceHistory: [{ date: '22.11.2026', price: 12550000 }],
+        tier: 'FLEX_13M',
+        rooms: '3+1',
+        areaNet: 145,
+        age: 12,
+        aidat: 3600,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Daire içi Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-umitkoy-mh?price_min=10000000&price_max=13000000',
+        advisorNote: 'Ana arter erişimi güçlü, kat mülkiyetli ve krediye uygun site dairesi.'
+      },
+      {
+        id: 'bag-308',
+        title: 'Bağlıca (Yaşamkent-Dodurga Sınır Hattı) Sıfır Site 4+1',
+        neighborhood: 'Bağlıca',
+        initialPrice: 11250000,
+        price: 10950000,
+        priceHistory: [
+          { date: '19.11.2026', price: 11250000 },
+          { date: '02.12.2026', price: 10950000 }
+        ],
+        tier: 'FLEX_13M',
+        rooms: '4+1',
+        areaNet: 175,
+        age: 1,
+        aidat: 2950,
+        commissionFree: true,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Ayrı Çamaşır Odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'emlakjet',
+        url: 'https://www.emlakjet.com/satilik-daire/ankara-etimesgut-baglica-mahallesi/',
+        advisorNote: 'Yakın komşuluk aksında sıfır bina, emsal altı m² fiyatı ve komisyonsuz avantaj.'
+      },
+      {
+        id: 'kor-309',
+        title: 'Koru / Konutkent Komşuluk Çeperi Site İçi 3+1 — Otoparklı',
+        neighborhood: 'Koru / Konutkent',
+        initialPrice: 12200000,
+        price: 12200000,
+        priceHistory: [{ date: '28.11.2026', price: 12200000 }],
+        tier: 'FLEX_13M',
+        rooms: '3+1',
+        areaNet: 148,
+        age: 13,
+        aidat: 3900,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Kiler + Çamaşır nişi',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-cankaya-koru-mh?price_min=10000000&price_max=13000000',
+        advisorNote: 'Koru ve Çayyolu aksına komşu, oturmuş peyzajlı site içi daire.'
+      },
+      {
+        id: 'glb-310',
+        title: 'Gölbaşı Kızılcaşar – İncek Aksı Yeni Site İçi 3+1 — Kilerli & Otoparklı',
+        neighborhood: 'Gölbaşı',
+        initialPrice: 9950000,
+        price: 9650000,
+        priceHistory: [
+          { date: '21.11.2026', price: 9950000 },
+          { date: '05.12.2026', price: 9650000 }
+        ],
+        tier: 'BASE_10M',
+        rooms: '3+1',
+        areaNet: 142,
+        age: 3,
+        aidat: 3100,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Çamaşır odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'sahibinden.com',
+        url: 'https://www.sahibinden.com/satilik-daire/ankara-golbasi?price_max=10000000',
+        advisorNote: 'İncek-Kızılcaşar hattında 10M TL altında genç yapı ve tam donanım avantajı.'
+      },
+      {
+        id: 'glb-311',
+        title: 'Gölbaşı İncek / Taşpınar Prestij Sitesi 4+1 — Çamaşır Odalı & Çift Otoparklı',
+        neighborhood: 'Gölbaşı',
+        initialPrice: 12650000,
+        price: 12650000,
+        priceHistory: [{ date: '30.11.2026', price: 12650000 }],
+        tier: 'FLEX_13M',
+        rooms: '4+1',
+        areaNet: 182,
+        age: 4,
+        aidat: 4600,
+        commissionFree: false,
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: 'Ayrı Çamaşır Odası + Kiler',
+        enSuite: true,
+        creditEligible: true,
+        portal: 'hepsiemlak',
+        url: 'https://www.hepsiemlak.com/ankara-golbasi-satilik/daire?roomType=3-1,4-1&minPrice=10000000&maxPrice=13000000',
+        advisorNote: 'İncek/Taşpınar aksında geniş site yaşamı, ebeveyn banyosu ve ayrı çamaşır odası.'
+      }
+    ];
+
+    // Güvenlik Yardımcıları: XSS Escape, Strict HTTPS Validation & Sensitive Data Masking
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeHttpsUrl(url) {
+      try {
+        const trimmed = String(url || '').trim();
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'https:') {
+          return parsed.toString();
+        }
+      } catch (e) {
+        // Geçersiz URL
+      }
+      return 'https://www.sahibinden.com/';
+    }
+
+    function hasSensitiveInfo(text) {
+      const val = String(text || '');
+      const phoneRegex = /(?:\+?90|0)?\s*\(?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/;
+      const ibanRegex = /\bTR\d{2}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{2}\b/i;
+      const idOrCardRegex = /\b\d{11}\b|\b(?:\d{4}[\s-]?){3}\d{4}\b/;
+      const streetNoRegex = /\b(?:no|kapı|daire|blok\s*no)\s*[:.#-]?\s*\d+\b/i;
+      return phoneRegex.test(val) || ibanRegex.test(val) || idOrCardRegex.test(val) || streetNoRegex.test(val);
+    }
+
+    function maskSensitiveInfo(text) {
+      let out = String(text || '');
+      out = out.replace(/(?:\+?90|0)?\s*\(?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/g, '[TELEFON GİZLENDİ]');
+      out = out.replace(/\bTR\d{2}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{2}\b/gi, '[IBAN GİZLENDİ]');
+      out = out.replace(/\b(?:\d{4}[\s-]?){3}\d{4}\b/g, '[KART NO GİZLENDİ]');
+      out = out.replace(/\b\d{11}\b/g, '[KİMLİK NO GİZLENDİ]');
+      out = out.replace(/\b((?:no|kapı|daire)\s*[:.#-]?\s*)\d+\b/gi, '$1[GİZLENDİ]');
+      return out;
+    }
+
+    function sanitizeRoomId(raw) {
+      const cleaned = String(raw || DEFAULT_ROOM_ID)
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '-');
+      return cleaned || DEFAULT_ROOM_ID;
+    }
+
+    // Uygulama Durumu (URL'ye beğeni veya kişisel veri gömülmez)
+    const urlParams = new URLSearchParams(window.location.search);
+    let currentRoomId = sanitizeRoomId(
+      urlParams.get('oda') ||
+      urlParams.get('room') ||
+      localStorage.getItem(LOCAL_KEYS.ROOM_ID) ||
+      DEFAULT_ROOM_ID
+    );
+    localStorage.setItem(LOCAL_KEYS.ROOM_ID, currentRoomId);
+
+    let activeProfile = localStorage.getItem(LOCAL_KEYS.PROFILE) === 'Eşim' ? 'Eşim' : 'Ben';
+    let familyLikes = { Ben: [], Eşim: [] };
+    let priorityMap = {};
+    let priceOverrides = {};
+    let customListings = [];
+
+    let costConfig = {
+      tapuRate: 0.02,
+      agentRate: 0.024,
+      fixedFees: 32000
+    };
+
+    let filterState = {
+      neighborhood: 'ALL',
+      priority: 'ACTIVE',
+      tier: 'ALL',
+      rooms: 'ALL',
+      sortMode: 'SMART_LIKES',
+      onlyLiked: false,
+      onlyMutual: false,
+      onlyPriorityVisit: false,
+      onlyPriceDrop: false
+    };
+
+    let firebaseUser = null;
+    let db = null;
+    let auth = null;
+    let unsubscribeRoomSnapshot = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'overs-ev-ariyor-app';
+
+    function loadLocalCache(roomId) {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEYS.CACHE_PREFIX + roomId);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.likes) {
+          familyLikes = {
+            Ben: Array.isArray(parsed.likes.Ben) ? parsed.likes.Ben : [],
+            Eşim: Array.isArray(parsed.likes['Eşim']) ? parsed.likes['Eşim'] : []
+          };
+        }
+        if (parsed && parsed.priorityMap) priorityMap = parsed.priorityMap;
+        if (parsed && parsed.priceOverrides) priceOverrides = parsed.priceOverrides;
+        if (Array.isArray(parsed.customListings)) {
+          customListings = parsed.customListings.map((item) => ({
+            ...item,
+            url: sanitizeHttpsUrl(item.url),
+            advisorNote: maskSensitiveInfo(item.advisorNote || '')
+          }));
+        }
+        if (parsed && parsed.costConfig) costConfig = { ...costConfig, ...parsed.costConfig };
+      } catch (e) {
+        console.warn('Yerel önbellek okunamadı:', e);
+      }
+    }
+
+    function saveLocalCache(roomId) {
+      try {
+        localStorage.setItem(
+          LOCAL_KEYS.CACHE_PREFIX + roomId,
+          JSON.stringify({
+            likes: familyLikes,
+            priorityMap,
+            priceOverrides,
+            customListings,
+            costConfig
+          })
+        );
+      } catch (e) {
+        console.warn('Yerel önbellek yazılamadı:', e);
+      }
+    }
+
+    function updateCloudStatus(state, label) {
+      const badge = document.getElementById('cloudStatusBadge');
+      const dot = document.getElementById('cloudStatusDot');
+      const text = document.getElementById('cloudStatusText');
+      if (!badge || !dot || !text) return;
+
+      if (state === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = label || `Bulut Senkron (${currentRoomId})`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500';
+        text.textContent = label || `${currentRoomId} • Güvenli Mod`;
+      }
+    }
+
+    function subscribeToFamilyRoom(roomId) {
+      currentRoomId = sanitizeRoomId(roomId);
+      localStorage.setItem(LOCAL_KEYS.ROOM_ID, currentRoomId);
+      loadLocalCache(currentRoomId);
+      updateRoomUIElements();
+      renderListings();
+
+      if (!db || !firebaseUser) {
+        updateCloudStatus('local', `${currentRoomId} • Güvenli Yerel Mod`);
+        return;
+      }
+
+      if (unsubscribeRoomSnapshot) {
+        unsubscribeRoomSnapshot();
+        unsubscribeRoomSnapshot = null;
+      }
+
+      const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'family_rooms', currentRoomId);
+
+      unsubscribeRoomSnapshot = onSnapshot(
+        roomDocRef,
+        (snap) => {
+          updateCloudStatus('connected', `Bulut Canlı (${currentRoomId})`);
+          if (!snap.exists()) {
+            syncRoomToFirestore();
+            return;
+          }
+          const data = snap.data();
+          if (data && data.likes) {
+            familyLikes = {
+              Ben: Array.isArray(data.likes.Ben) ? data.likes.Ben : [],
+              Eşim: Array.isArray(data.likes['Eşim']) ? data.likes['Eşim'] : []
+            };
+          }
+          if (data && data.priorityMap) priorityMap = data.priorityMap;
+          if (data && data.priceOverrides) priceOverrides = data.priceOverrides;
+          if (data && Array.isArray(data.customListings)) {
+            customListings = data.customListings.map((item) => ({
+              ...item,
+              url: sanitizeHttpsUrl(item.url),
+              advisorNote: maskSensitiveInfo(item.advisorNote || '')
+            }));
+          }
+          saveLocalCache(currentRoomId);
+          updateRoomUIElements();
+          renderListings();
+        },
+        (error) => {
+          console.error('Firestore dinleme hatası:', error);
+          updateCloudStatus('local', `${currentRoomId} • Güvenli Yerel Mod`);
+        }
+      );
+    }
+
+    async function syncRoomToFirestore() {
+      saveLocalCache(currentRoomId);
+      updateRoomUIElements();
+      if (!db || !firebaseUser) return;
+      try {
+        const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'family_rooms', currentRoomId);
+        const safeCustomListings = (customListings || []).map((item) => ({
+          ...item,
+          url: sanitizeHttpsUrl(item.url),
+          advisorNote: maskSensitiveInfo(item.advisorNote || '')
+        }));
+
+        await setDoc(
+          roomDocRef,
+          {
+            roomId: currentRoomId,
+            appTitle: 'Overs Ev Arıyor',
+            likes: {
+              Ben: familyLikes.Ben || [],
+              Eşim: familyLikes['Eşim'] || []
+            },
+            priorityMap: priorityMap || {},
+            priceOverrides: priceOverrides || {},
+            customListings: safeCustomListings,
+            updatedAt: Date.now(),
+            updatedBy: activeProfile,
+            updatedByUid: firebaseUser.uid
+          },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Firestore yazma hatası:', err);
+      }
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        return JSON.parse(__firebase_config);
+      }
+      const savedCustom = localStorage.getItem(LOCAL_KEYS.CUSTOM_FB_CONFIG);
+      if (savedCustom) {
+        try {
+          return JSON.parse(savedCustom);
+        } catch (e) {
+          console.warn('Özel Firebase JSON geçersiz:', e);
+        }
+      }
+      return null;
+    }
+
+    async function initFirebase() {
+      try {
+        const savedCustomRaw = localStorage.getItem(LOCAL_KEYS.CUSTOM_FB_CONFIG);
+        const cfgTextarea = document.getElementById('customFirebaseConfigInput');
+        if (savedCustomRaw && cfgTextarea) cfgTextarea.value = savedCustomRaw;
+
+        const firebaseConfig = resolveFirebaseConfig();
+        if (!firebaseConfig || !firebaseConfig.apiKey) {
+          subscribeToFamilyRoom(currentRoomId);
+          return;
+        }
+
+        const existingApps = getApps();
+        for (const existing of existingApps) {
+          await deleteApp(existing);
+        }
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          firebaseUser = user;
+          const uidEl = document.getElementById('cloudUidDisplay');
+          if (user) {
+            if (uidEl) uidEl.textContent = `Oturum Kimliği: ${user.uid}`;
+            subscribeToFamilyRoom(currentRoomId);
+          }
+        });
+      } catch (err) {
+        console.error('Firebase başlatma hatası:', err);
+        subscribeToFamilyRoom(currentRoomId);
+      }
+    }
+
+    // Davet linki yalnızca oda adını taşır; beğeni/kişisel veri gömülmez
+    function updateRoomUIElements() {
+      const headerBadge = document.getElementById('roomCodeHeaderBadge');
+      const bannerText = document.getElementById('activeRoomBannerText');
+      const roomInput = document.getElementById('roomCodeInput');
+      const inviteInput = document.getElementById('inviteLinkInput');
+      const accessKeyInput = document.getElementById('roomAccessKeyInput');
+
+      if (headerBadge) headerBadge.textContent = `Oda: ${currentRoomId}`;
+      if (bannerText) bannerText.textContent = `Oda: ${currentRoomId}`;
+      if (roomInput) roomInput.value = currentRoomId;
+      if (accessKeyInput) {
+        accessKeyInput.value = localStorage.getItem(LOCAL_KEYS.ACCESS_KEY_PREFIX + currentRoomId) || '';
+      }
+
+      try {
+        const inviteUrl = new URL(window.location.href);
+        inviteUrl.search = '';
+        inviteUrl.hash = '';
+        inviteUrl.searchParams.set('oda', currentRoomId);
+        if (inviteInput) inviteInput.value = inviteUrl.toString();
+      } catch (e) {
+        if (inviteInput) {
+          inviteInput.value = `${window.location.origin}${window.location.pathname}?oda=${encodeURIComponent(currentRoomId)}`;
+        }
+      }
+    }
+
+    function syncBrowserFeatureSelector() {
+      const selectEl = document.getElementById('browserTargetSelect');
+      const openLinkEl = document.getElementById('openInBrowserActionLink');
+      if (!selectEl || !openLinkEl) return;
+
+      const allListings = getAllListings();
+      const previousVal = selectEl.value;
+      const appSafeUrl = sanitizeHttpsUrl(window.location.href);
+
+      const options = [
+        { value: appSafeUrl, label: `Overs Ev Arıyor — Uygulamayı Browser'da Aç` },
+        ...allListings.map((item) => ({
+          value: sanitizeHttpsUrl(item.url),
+          label: `${item.neighborhood} (${item.rooms}) — ${item.portal}: ${item.title.slice(0, 46)}`
+        }))
+      ];
+
+      selectEl.innerHTML = options
+        .map((opt) => `<option value="${escapeHTML(opt.value)}">${escapeHTML(opt.label)}</option>`)
+        .join('');
+
+      if (previousVal && options.some((o) => o.value === previousVal)) {
+        selectEl.value = previousVal;
+      }
+
+      openLinkEl.href = sanitizeHttpsUrl(selectEl.value || appSafeUrl);
+    }
+
+    function getAllListings() {
+      const mergedRaw = [...customListings, ...INITIAL_LISTINGS];
+      return mergedRaw.map((item) => {
+        const override = priceOverrides[item.id];
+        const currentPrice = override && typeof override.price === 'number' ? override.price : item.price;
+        const initialPrice = override && typeof override.initialPrice === 'number'
+          ? override.initialPrice
+          : (typeof item.initialPrice === 'number' ? item.initialPrice : currentPrice);
+        const priceHistory = override && Array.isArray(override.priceHistory) && override.priceHistory.length > 0
+          ? override.priceHistory
+          : (Array.isArray(item.priceHistory) && item.priceHistory.length > 0
+            ? item.priceHistory
+            : [{ date: 'İlk Kayıt', price: initialPrice }]);
+
+        const priorityInfo = priorityMap[item.id] || { status: 'REVIEWING', reason: '' };
+        const turnkey = calculateTurnkeyBreakdown(currentPrice, Boolean(item.commissionFree));
+        const emsal = calculateEmsalAnalysis(item.neighborhood, currentPrice, item.areaNet || 140);
+        const priceDiff = currentPrice - initialPrice;
+        const priceDiffPct = initialPrice > 0 ? (priceDiff / initialPrice) * 100 : 0;
+
+        return {
+          ...item,
+          url: sanitizeHttpsUrl(item.url),
+          advisorNote: maskSensitiveInfo(item.advisorNote || ''),
+          price: currentPrice,
+          initialPrice,
+          priceHistory,
+          priceDiff,
+          priceDiffPct,
+          tier: currentPrice <= 10000000 ? 'BASE_10M' : 'FLEX_13M',
+          priorityStatus: priorityInfo.status || 'REVIEWING',
+          rejectionReason: priorityInfo.reason || '',
+          turnkey,
+          emsal
+        };
+      });
+    }
+
+    function calculateTurnkeyBreakdown(askingPrice, isCommissionFree) {
+      const tapuFee = Math.round(askingPrice * (costConfig.tapuRate || 0.02));
+      const effectiveAgentRate = isCommissionFree ? 0 : (costConfig.agentRate || 0.024);
+      const agentFee = Math.round(askingPrice * effectiveAgentRate);
+      const fixedFees = Number(costConfig.fixedFees || 32000);
+      const extraTotal = tapuFee + agentFee + fixedFees;
+      const grandTotal = askingPrice + extraTotal;
+
+      return {
+        askingPrice,
+        tapuFee,
+        tapuPctLabel: `%${((costConfig.tapuRate || 0.02) * 100).toFixed(0)}`,
+        agentFee,
+        agentPctLabel: isCommissionFree ? 'Komisyonsuz (%0)' : `%${((costConfig.agentRate || 0.024) * 100).toFixed(1).replace('.0', '')}`,
+        fixedFees,
+        extraTotal,
+        grandTotal
+      };
+    }
+
+    function calculateEmsalAnalysis(neighborhood, price, areaNet) {
+      const safeArea = Math.max(60, Number(areaNet) || 140);
+      const listingM2Price = Math.round(price / safeArea);
+      const benchmarkM2 = NEIGHBORHOOD_BENCHMARK_M2[neighborhood] || 75000;
+      const diffPct = ((listingM2Price - benchmarkM2) / benchmarkM2) * 100;
+
+      let status = 'FAIR';
+      let badgeText = `Emsal Dengede (${diffPct >= 0 ? '+' : ''}%${diffPct.toFixed(1)})`;
+      let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+
+      if (diffPct <= -5) {
+        status = 'BARGAIN';
+        badgeText = `Fırsat / Emsal Altı (-%${Math.abs(diffPct).toFixed(1)})`;
+        badgeClass = 'bg-emerald-100 text-emerald-900 border-emerald-300';
+      } else if (diffPct >= 6) {
+        status = 'HIGH';
+        badgeText = `Emsaline Göre Yüksek (+%${diffPct.toFixed(1)})`;
+        badgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
+      }
+
+      return {
+        listingM2Price,
+        benchmarkM2,
+        diffPct,
+        status,
+        badgeText,
+        badgeClass
+      };
+    }
+
+    function getUserLikesSet(profileName) {
+      return new Set(familyLikes[profileName] || []);
+    }
+
+    function getAllFamilyLikedIdsSet() {
+      return new Set([...(familyLikes.Ben || []), ...(familyLikes['Eşim'] || [])]);
+    }
+
+    function getMutualLikedIdsSet() {
+      const benSet = new Set(familyLikes.Ben || []);
+      const esimSet = new Set(familyLikes['Eşim'] || []);
+      const mutual = new Set();
+      benSet.forEach((id) => {
+        if (esimSet.has(id)) mutual.add(id);
+      });
+      return mutual;
+    }
+
+    function formatPriceTL(amount) {
+      return new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: 'TRY',
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    function getTierBadge(tier, price) {
+      if (tier === 'BASE_10M' || price <= 10000000) {
+        return {
+          label: '10M TL Ana Baz',
+          cls: 'bg-emerald-100 text-emerald-900 border-emerald-200'
+        };
+      }
+      return {
+        label: '12-13M TL Esnek Bant',
+        cls: 'bg-amber-100 text-amber-900 border-amber-200'
+      };
+    }
+
+    function computeLearnedPreferences() {
+      const all = getAllListings();
+      const familySet = getAllFamilyLikedIdsSet();
+      const prioritizedOrLiked = all.filter(
+        (item) => familySet.has(item.id) || item.priorityStatus === 'VISIT_1'
+      );
+
+      const neighborhoodCounts = {};
+      const roomCounts = {};
+      const tierCounts = {};
+
+      prioritizedOrLiked.forEach((item) => {
+        const weight = item.priorityStatus === 'VISIT_1' ? 2 : 1;
+        neighborhoodCounts[item.neighborhood] = (neighborhoodCounts[item.neighborhood] || 0) + weight;
+        roomCounts[item.rooms] = (roomCounts[item.rooms] || 0) + weight;
+        const effectiveTier = item.price <= 10000000 ? 'BASE_10M' : 'FLEX_13M';
+        tierCounts[effectiveTier] = (tierCounts[effectiveTier] || 0) + weight;
+      });
+
+      const topNeighborhoods = Object.entries(neighborhoodCounts).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+      const topRooms = Object.entries(roomCounts).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+      const topTiers = Object.entries(tierCounts).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+
+      return {
+        likedCount: prioritizedOrLiked.length,
+        neighborhoodCounts,
+        roomCounts,
+        tierCounts,
+        topNeighborhoods,
+        topRooms,
+        topTiers
+      };
+    }
+
+    function computeAffinityScore(listing, prefs) {
+      if (prefs.likedCount === 0) return 0;
+      const totalWeight = Object.values(prefs.neighborhoodCounts).reduce((a, b) => a + b, 0) || 1;
+      let score = 0;
+      if (prefs.neighborhoodCounts[listing.neighborhood]) {
+        score += 45 * (prefs.neighborhoodCounts[listing.neighborhood] / totalWeight);
+      }
+      if (prefs.roomCounts[listing.rooms]) {
+        score += 30 * (prefs.roomCounts[listing.rooms] / totalWeight);
+      }
+      const effectiveTier = listing.price <= 10000000 ? 'BASE_10M' : 'FLEX_13M';
+      if (prefs.tierCounts[effectiveTier]) {
+        score += 25 * (prefs.tierCounts[effectiveTier] / totalWeight);
+      }
+      return Math.min(99, Math.round(score));
+    }
+
+    function getFilteredAndSortedListings() {
+      const prefs = computeLearnedPreferences();
+      const all = getAllListings();
+      const familySet = getAllFamilyLikedIdsSet();
+      const mutualSet = getMutualLikedIdsSet();
+
+      const filtered = all.filter((item) => {
+        if (filterState.onlyPriorityVisit && item.priorityStatus !== 'VISIT_1') return false;
+        if (filterState.onlyMutual && !mutualSet.has(item.id)) return false;
+        if (filterState.onlyLiked && !familySet.has(item.id)) return false;
+        if (filterState.onlyPriceDrop && item.priceDiff >= 0) return false;
+
+        if (!filterState.onlyPriorityVisit && filterState.priority !== 'ALL') {
+          if (filterState.priority === 'ACTIVE' && item.priorityStatus === 'ELIMINATED') return false;
+          if (filterState.priority !== 'ACTIVE' && item.priorityStatus !== filterState.priority) return false;
+        }
+
+        if (filterState.neighborhood !== 'ALL' && item.neighborhood !== filterState.neighborhood) return false;
+        if (filterState.rooms !== 'ALL' && item.rooms !== filterState.rooms) return false;
+        if (filterState.tier === 'BASE_10M' && item.price > 10000000) return false;
+        if (filterState.tier === 'FLEX_13M' && item.price <= 10000000) return false;
+        return true;
+      });
+
+      const priorityWeight = {
+        VISIT_1: 4,
+        BACKUP_2: 3,
+        REVIEWING: 2,
+        ELIMINATED: 0
+      };
+
+      return filtered
+        .map((item) => ({
+          ...item,
+          affinityScore: computeAffinityScore(item, prefs)
+        }))
+        .sort((a, b) => {
+          if (filterState.sortMode === 'EMSAL_VALUE') return a.emsal.diffPct - b.emsal.diffPct;
+          if (filterState.sortMode === 'TURNKEY_ASC') return a.turnkey.grandTotal - b.turnkey.grandTotal;
+          if (filterState.sortMode === 'PRICE_DESC') return b.price - a.price;
+          if (filterState.sortMode === 'AGE_ASC') return a.age - b.age;
+
+          const pDiff = (priorityWeight[b.priorityStatus] || 0) - (priorityWeight[a.priorityStatus] || 0);
+          if (pDiff !== 0) return pDiff;
+
+          const aLikeRank = mutualSet.has(a.id) ? 2 : familySet.has(a.id) ? 1 : 0;
+          const bLikeRank = mutualSet.has(b.id) ? 2 : familySet.has(b.id) ? 1 : 0;
+          if (aLikeRank !== bLikeRank) return bLikeRank - aLikeRank;
+
+          if (a.affinityScore !== b.affinityScore) return b.affinityScore - a.affinityScore;
+          return a.emsal.diffPct - b.emsal.diffPct;
+        });
+    }
+
+    function renderAdaptationPanel() {
+      const prefs = computeLearnedPreferences();
+      const summaryEl = document.getElementById('adaptationSummary');
+      const tagsEl = document.getElementById('learnedTags');
+      const applyBtn = document.getElementById('applyLearnedFiltersBtn');
+      const onlyLikedBtn = document.getElementById('onlyLikedBtn');
+      const onlyMutualBtn = document.getElementById('onlyMutualBtn');
+      const onlyPriorityBtn = document.getElementById('onlyPriorityVisitBtn');
+      const activeBadge = document.getElementById('activeProfileBadge');
+
+      if (activeBadge) activeBadge.textContent = `Aktif Profil: ${activeProfile}`;
+
+      document.querySelectorAll('.profile-switch-btn').forEach((btn) => {
+        const prof = btn.getAttribute('data-profile');
+        const isCurrent = prof === activeProfile;
+        btn.className = `profile-switch-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+          isCurrent ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      tagsEl.innerHTML = '';
+
+      if (prefs.likedCount === 0) {
+        summaryEl.textContent =
+          'Henüz Over-Ankara-2027 havuzunda beğeni veya gezilecek önceliği yok. Kartlardaki "♥ Beğen" butonuna tıklayarak ortak tercihlerinizi belirleyebilirsiniz.';
+        applyBtn.disabled = true;
+      } else {
+        const favAreaText = prefs.topNeighborhoods.slice(0, 2).join(', ') || 'Tüm Bölgeler';
+        const favRoomText = prefs.topRooms.slice(0, 2).join(' / ') || '3+1+';
+        const favTierText = prefs.topTiers[0] === 'BASE_10M' ? '10M TL Ana Baz' : '12-13M TL Esnek Bant';
+
+        summaryEl.innerHTML =
+          `Havuzda <strong>${getAllFamilyLikedIdsSet().size}</strong> beğeni (Ben: ${(familyLikes.Ben || []).length}, Eşim: ${(familyLikes['Eşim'] || []).length}). ` +
+          `Öne çıkan ortak yönelim: <span class="font-semibold text-emerald-800">${escapeHTML(favAreaText)}</span>, ` +
+          `<span class="font-semibold text-emerald-800">${escapeHTML(favRoomText)}</span> ve ` +
+          `<span class="font-semibold text-emerald-800">${escapeHTML(favTierText)}</span>.`;
+        applyBtn.disabled = false;
+
+        prefs.topNeighborhoods.slice(0, 3).forEach((hood) => {
+          const pill = document.createElement('span');
+          pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+          pill.textContent = `Semt Önceliği: ${hood}`;
+          tagsEl.appendChild(pill);
+        });
+
+        prefs.topRooms.slice(0, 2).forEach((rm) => {
+          const pill = document.createElement('span');
+          pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200';
+          pill.textContent = `Oda: ${rm}`;
+          tagsEl.appendChild(pill);
+        });
+      }
+
+      onlyPriorityBtn.className = filterState.onlyPriorityVisit
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-500 bg-emerald-100 text-emerald-950 transition cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer';
+
+      onlyMutualBtn.className = filterState.onlyMutual
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-400 bg-amber-100 text-amber-950 transition cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer';
+
+      onlyLikedBtn.className = filterState.onlyLiked
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-rose-300 bg-rose-50 text-rose-800 transition cursor-pointer'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer';
+    }
+
+    function renderStats() {
+      const all = getAllListings();
+      document.getElementById('statTotal').textContent = all.filter((x) => x.priorityStatus !== 'ELIMINATED').length;
+      document.getElementById('statPriorityVisit').textContent = all.filter((x) => x.priorityStatus === 'VISIT_1').length;
+      document.getElementById('statMutual').textContent = getMutualLikedIdsSet().size;
+      document.getElementById('statPriceDrops').textContent = all.filter((x) => x.priceDiff < 0).length;
+    }
+
+    function renderListings() {
+      const grid = document.getElementById('listingsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const items = getFilteredAndSortedListings();
+
+      renderAdaptationPanel();
+      renderStats();
+      syncFilterControlsUI();
+      syncBrowserFeatureSelector();
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = items.map((item) => createListingCardHTML(item)).join('');
+      bindCardControls(grid);
+    }
+
+    function createListingCardHTML(item) {
+      const currentUserSet = getUserLikesSet(activeProfile);
+      const benLiked = (familyLikes.Ben || []).includes(item.id);
+      const esimLiked = (familyLikes['Eşim'] || []).includes(item.id);
+      const isLikedByCurrent = currentUserSet.has(item.id);
+      const isMutual = benLiked && esimLiked;
+      const isAnyFamilyLiked = benLiked || esimLiked;
+      const isVisitPriority = item.priorityStatus === 'VISIT_1';
+      const isEliminated = item.priorityStatus === 'ELIMINATED';
+
+      const tierInfo = getTierBadge(item.tier, item.price);
+      const showAffinity = !isAnyFamilyLiked && item.affinityScore >= 45;
+      const safeUrl = sanitizeHttpsUrl(item.url);
+
+      let familyStatusChips = '';
+      if (isMutual) {
+        familyStatusChips = `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300 favorite-pulse">★ Ortak Favori (Ben + Eşim)</span>`;
+      } else if (benLiked) {
+        familyStatusChips = `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">Ben Beğendim</span>`;
+      } else if (esimLiked) {
+        familyStatusChips = `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">Eşim Beğendi</span>`;
+      }
+
+      let priceChangeBadge = '';
+      if (item.priceDiff < 0) {
+        priceChangeBadge = `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300" title="İlk fiyat: ${formatPriceTL(item.initialPrice)}">
+            ↓ ${formatPriceTL(Math.abs(item.priceDiff))} Düştü (-%${Math.abs(item.priceDiffPct).toFixed(1)})
+          </span>
+        `;
+      } else if (item.priceDiff > 0) {
+        priceChangeBadge = `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300" title="İlk fiyat: ${formatPriceTL(item.initialPrice)}">
+            ↑ ${formatPriceTL(item.priceDiff)} Arttı (+%${item.priceDiffPct.toFixed(1)})
+          </span>
+        `;
+      }
+
+      const prioritySelectStyle =
+        item.priorityStatus === 'VISIT_1'
+          ? 'bg-emerald-700 text-white border-emerald-800 font-bold'
+          : item.priorityStatus === 'BACKUP_2'
+            ? 'bg-sky-100 text-sky-900 border-sky-300 font-semibold'
+            : item.priorityStatus === 'ELIMINATED'
+              ? 'bg-slate-200 text-slate-700 border-slate-300 font-semibold'
+              : 'bg-slate-50 text-slate-700 border-slate-300 font-medium';
+
+      const cardBorderClass = isEliminated
+        ? 'border-slate-300 bg-slate-100/80 opacity-80'
+        : isVisitPriority
+          ? 'border-emerald-500 bg-emerald-50/25 ring-2 ring-emerald-500/25 shadow-md'
+          : isMutual
+            ? 'border-amber-400 bg-amber-50/40 ring-2 ring-amber-400/30 shadow-md'
+            : isAnyFamilyLiked
+              ? 'border-rose-300 bg-rose-50/30 ring-2 ring-rose-500/15 shadow-md'
+              : 'border-slate-200 bg-white hover:border-emerald-400 shadow-sm';
+
+      const likeButtonClass = isLikedByCurrent
+        ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-xs'
+        : 'bg-white hover:bg-rose-50 text-rose-700 border-rose-300';
+
+      return `
+        <article
+          data-id="${escapeHTML(item.id)}"
+          class="listing-card relative flex flex-col justify-between rounded-2xl border ${cardBorderClass} overflow-hidden transition-all duration-200"
+        >
+          <div class="p-4 sm:p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+            <div class="space-y-3">
+              <!-- Üst Etiketler -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-900 text-white">
+                    ${escapeHTML(item.neighborhood)}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${tierInfo.cls}">
+                    ${tierInfo.label}
+                  </span>
+                  ${familyStatusChips}
+                  ${
+                    showAffinity
+                      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Aile Uyumu %${item.affinityScore}
+                        </span>`
+                      : ''
+                  }
+                </div>
+
+                <span
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
+                    isLikedByCurrent
+                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                      : 'bg-slate-100 text-slate-600'
+                  }"
+                >
+                  <span>${isLikedByCurrent ? `${escapeHTML(activeProfile)} ♥` : escapeHTML(item.portal)}</span>
+                </span>
+              </div>
+
+              <!-- Öncelik Listesi Kontrol Şeridi -->
+              <div class="flex items-center justify-between gap-2 bg-slate-50/90 p-2 rounded-xl border border-slate-200/80">
+                <label class="text-[11px] font-bold text-slate-600 shrink-0">Öncelik:</label>
+                <select
+                  data-priority-id="${escapeHTML(item.id)}"
+                  class="priority-select flex-1 rounded-lg border px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer ${prioritySelectStyle}"
+                >
+                  <option value="REVIEWING" ${item.priorityStatus === 'REVIEWING' ? 'selected' : ''}>Değerlendiriliyor</option>
+                  <option value="VISIT_1" ${item.priorityStatus === 'VISIT_1' ? 'selected' : ''}>📍 1. Öncelik: Gezilecek</option>
+                  <option value="BACKUP_2" ${item.priorityStatus === 'BACKUP_2' ? 'selected' : ''}>2. Öncelik: Yedek Liste</option>
+                  <option value="ELIMINATED" ${item.priorityStatus === 'ELIMINATED' ? 'selected' : ''}>✕ Elendi</option>
+                </select>
+                ${
+                  item.priorityStatus === 'ELIMINATED'
+                    ? `<select
+                        data-reason-id="${escapeHTML(item.id)}"
+                        class="rejection-reason-select rounded-lg border border-rose-200 bg-rose-50 text-rose-800 px-2 py-1 text-[11px] font-semibold cursor-pointer"
+                      >
+                        <option value="" ${!item.rejectionReason ? 'selected' : ''}>Red Nedeni</option>
+                        <option value="Fiyat Yüksek" ${item.rejectionReason === 'Fiyat Yüksek' ? 'selected' : ''}>Fiyat Yüksek</option>
+                        <option value="Aidat Fazla" ${item.rejectionReason === 'Aidat Fazla' ? 'selected' : ''}>Aidat Fazla</option>
+                        <option value="Plan/Kiler Yetersiz" ${item.rejectionReason === 'Plan/Kiler Yetersiz' ? 'selected' : ''}>Plan/Kiler Yetersiz</option>
+                        <option value="Konum/Cephe" ${item.rejectionReason === 'Konum/Cephe' ? 'selected' : ''}>Konum/Cephe</option>
+                      </select>`
+                    : ''
+                }
+              </div>
+
+              <!-- Başlık & Fiyat -->
+              <div>
+                <h3 class="text-base font-bold text-slate-900 leading-snug">
+                  ${escapeHTML(item.title)}
+                </h3>
+                <div class="mt-2 flex items-baseline justify-between gap-2 flex-wrap">
+                  <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="text-xl font-extrabold text-emerald-800">
+                      ${formatPriceTL(item.price)}
+                    </span>
+                    ${
+                      item.priceDiff !== 0
+                        ? `<span class="text-xs line-through text-slate-400 font-medium">${formatPriceTL(item.initialPrice)}</span>`
+                        : ''
+                    }
+                  </div>
+                  <span class="text-xs font-semibold text-slate-500">
+                    ${escapeHTML(item.rooms)} • ${item.areaNet} m² net • ${item.age} yaş
+                  </span>
+                </div>
+
+                <!-- Emsal m² Konumu & Fiyat Değişim Rozetleri -->
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${item.emsal.badgeClass}" title="İlan: ${formatPriceTL(item.emsal.listingM2Price)}/m² | ${escapeHTML(item.neighborhood)} Emsal Ort: ${formatPriceTL(item.emsal.benchmarkM2)}/m²">
+                    ${escapeHTML(item.emsal.badgeText)}
+                  </span>
+                  ${priceChangeBadge}
+                  <button
+                    type="button"
+                    data-price-edit-id="${escapeHTML(item.id)}"
+                    class="price-edit-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+                    title="Yeni ilan fiyatını kaydet ve değişimi takip et"
+                  >
+                    <span>✎ Fiyat Güncelle</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Anahtar Teslim Toplam Maliyet -->
+              <div class="rounded-xl bg-slate-900 text-white p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">
+                      Anahtar Teslim Toplam Maliyet
+                    </div>
+                    <div class="text-base font-extrabold text-amber-300">
+                      ${formatPriceTL(item.turnkey.grandTotal)}
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[10px] text-slate-300">Ek Masraf: +${formatPriceTL(item.turnkey.extraTotal)}</div>
+                    <div class="text-[11px] text-emerald-300 font-semibold">Aidat: ~${formatPriceTL(item.aidat || 3000)}/ay</div>
+                  </div>
+                </div>
+
+                <details class="pt-1 border-t border-white/15 text-[11px] text-slate-200">
+                  <summary class="cursor-pointer select-none font-semibold text-emerald-200 hover:text-white flex items-center justify-between">
+                    <span>Maliyet Kalemleri &amp; Emsal Detayı</span>
+                    <span class="text-[10px] text-slate-400">Aç/Kapat ▾</span>
+                  </summary>
+                  <div class="mt-2 space-y-1 text-slate-300">
+                    <div class="flex justify-between">
+                      <span>• İlan Satış Bedeli:</span>
+                      <span class="font-semibold text-white">${formatPriceTL(item.turnkey.askingPrice)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>• Tapu Harcı (${item.turnkey.tapuPctLabel}):</span>
+                      <span>+${formatPriceTL(item.turnkey.tapuFee)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>• Emlakçı Bedeli (${item.turnkey.agentPctLabel}):</span>
+                      <span>+${formatPriceTL(item.turnkey.agentFee)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span>• Ekspertiz, Döner Sermaye &amp; Kredi:</span>
+                      <span>+${formatPriceTL(item.turnkey.fixedFees)}</span>
+                    </div>
+                    <div class="pt-1 mt-1 border-t border-white/10 flex justify-between text-[10px] text-slate-300">
+                      <span>• Birim Fiyat / Bölge Emsali:</span>
+                      <span>${formatPriceTL(item.emsal.listingM2Price)}/m² (Ort: ${formatPriceTL(item.emsal.benchmarkM2)}/m²)</span>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- Teknik Özellik Rozetleri -->
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium">
+                  ✓ ${escapeHTML(item.parking)}
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium">
+                  ✓ ${escapeHTML(item.laundryPantry)}
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium">
+                  ✓ ${item.enSuite ? 'Ebeveyn Banyolu' : 'Ebeveyn Banyo Yok'}
+                </div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700 font-medium">
+                  ✓ ${item.creditEligible ? 'Krediye Uygun' : 'Kredi Kontrolü'}
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-600 bg-slate-50/90 rounded-xl p-2.5 border border-slate-100">
+                <strong class="text-slate-800">Not:</strong> ${escapeHTML(item.advisorNote)}
+              </p>
+            </div>
+
+            <!-- Alt Etkileşim Çubuğu: ♥ Beğen Butonu + Tek Tık İlana Git -->
+            <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-like-id="${escapeHTML(item.id)}"
+                aria-pressed="${isLikedByCurrent ? 'true' : 'false'}"
+                class="like-toggle-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${likeButtonClass}"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span>${isLikedByCurrent ? '♥ Beğenildi' : '♥ Beğen'}</span>
+              </button>
+
+              <a
+                href="${escapeHTML(safeUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="listing-link-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs transition cursor-pointer shrink-0"
+              >
+                <span>İlana Git</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function bindCardControls(gridEl) {
+      gridEl.querySelectorAll('.like-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const listingId = btn.getAttribute('data-like-id');
+          if (listingId) toggleLike(listingId);
+        });
+      });
+
+      gridEl.querySelectorAll('.priority-select').forEach((selectEl) => {
+        selectEl.addEventListener('change', async (e) => {
+          e.stopPropagation();
+          const listingId = selectEl.getAttribute('data-priority-id');
+          if (!listingId) return;
+          const nextStatus = e.target.value;
+          const prev = priorityMap[listingId] || {};
+          priorityMap[listingId] = {
+            status: nextStatus,
+            reason: nextStatus === 'ELIMINATED' ? (prev.reason || 'Fiyat Yüksek') : '',
+            updatedBy: activeProfile
+          };
+          renderListings();
+          await syncRoomToFirestore();
+
+          const labels = {
+            VISIT_1: '1. Öncelik: Gezilecekler listesine alındı!',
+            BACKUP_2: '2. Öncelik: Yedek listeye alındı.',
+            REVIEWING: 'Değerlendiriliyor olarak güncellendi.',
+            ELIMINATED: 'İlan elendi olarak işaretlendi.'
+          };
+          showToast(labels[nextStatus] || 'Öncelik güncellendi.', nextStatus === 'VISIT_1' ? 'success' : 'info');
+        });
+      });
+
+      gridEl.querySelectorAll('.rejection-reason-select').forEach((reasonEl) => {
+        reasonEl.addEventListener('change', async (e) => {
+          e.stopPropagation();
+          const listingId = reasonEl.getAttribute('data-reason-id');
+          if (!listingId) return;
+          priorityMap[listingId] = {
+            ...(priorityMap[listingId] || { status: 'ELIMINATED' }),
+            reason: e.target.value,
+            updatedBy: activeProfile
+          };
+          renderListings();
+          await syncRoomToFirestore();
+          showToast(`Red nedeni kaydedildi: ${e.target.value || 'Belirtilmedi'}`, 'info');
+        });
+      });
+
+      gridEl.querySelectorAll('.price-edit-btn').forEach((editBtn) => {
+        editBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const listingId = editBtn.getAttribute('data-price-edit-id');
+          if (listingId) openPriceUpdateModal(listingId);
+        });
+      });
+    }
+
+    async function toggleLike(listingId) {
+      const listing = getAllListings().find((x) => x.id === listingId);
+      if (!listing) return;
+
+      const userSet = getUserLikesSet(activeProfile);
+      let nowLiked = false;
+      if (userSet.has(listingId)) {
+        userSet.delete(listingId);
+        nowLiked = false;
+      } else {
+        userSet.add(listingId);
+        nowLiked = true;
+      }
+
+      familyLikes[activeProfile] = Array.from(userSet);
+      renderListings();
+      await syncRoomToFirestore();
+
+      if (nowLiked) {
+        const isMutual = getMutualLikedIdsSet().has(listingId);
+        showToast(
+          isMutual
+            ? `★ Ortak Favori! Hem siz hem eşiniz beğendi: ${listing.neighborhood} (${listing.rooms})`
+            : `${activeProfile} beğendi: ${listing.neighborhood} (${listing.rooms})`,
+          'success'
+        );
+      } else {
+        showToast(`${activeProfile} beğenisi kaldırıldı.`, 'info');
+      }
+    }
+
+    // Fiyat Güncelleme Modalı
+    const priceUpdateModal = document.getElementById('priceUpdateModal');
+    function openPriceUpdateModal(listingId) {
+      const listing = getAllListings().find((x) => x.id === listingId);
+      if (!listing) return;
+
+      document.getElementById('priceUpdateListingId').value = listing.id;
+      document.getElementById('priceUpdateListingTitle').textContent = listing.title;
+      document.getElementById('priceUpdateInitialText').textContent = formatPriceTL(listing.initialPrice);
+      document.getElementById('priceUpdateCurrentText').textContent = formatPriceTL(listing.price);
+      document.getElementById('newPriceInput').value = listing.price;
+
+      const historyContainer = document.getElementById('priceHistoryEntries');
+      historyContainer.innerHTML = listing.priceHistory
+        .map(
+          (entry) => `
+          <div class="flex items-center justify-between text-slate-700">
+            <span>${escapeHTML(entry.date)}</span>
+            <span class="font-bold">${formatPriceTL(entry.price)}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      priceUpdateModal.classList.remove('hidden');
+      priceUpdateModal.classList.add('flex');
+    }
+
+    function closePriceUpdateModal() {
+      priceUpdateModal.classList.add('hidden');
+      priceUpdateModal.classList.remove('flex');
+    }
+
+    document.getElementById('closePriceUpdateBtn').addEventListener('click', closePriceUpdateModal);
+    document.getElementById('cancelPriceUpdateBtn').addEventListener('click', closePriceUpdateModal);
+    priceUpdateModal.addEventListener('click', (e) => {
+      if (e.target === priceUpdateModal) closePriceUpdateModal();
+    });
+
+    document.getElementById('priceUpdateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('priceUpdateListingId').value;
+      const newPrice = Number(document.getElementById('newPriceInput').value);
+      const listing = getAllListings().find((x) => x.id === id);
+      if (!listing || !newPrice || newPrice < 1000000) return;
+
+      const todayStr = new Date().toLocaleDateString('tr-TR');
+      const nextHistory = [...listing.priceHistory, { date: `${todayStr} (${activeProfile})`, price: newPrice }];
+
+      priceOverrides[id] = {
+        price: newPrice,
+        initialPrice: listing.initialPrice,
+        priceHistory: nextHistory
+      };
+
+      closePriceUpdateModal();
+      renderListings();
+      await syncRoomToFirestore();
+
+      const diff = newPrice - listing.price;
+      if (diff < 0) {
+        showToast(`Fiyat düşüşü kaydedildi: ↓ ${formatPriceTL(Math.abs(diff))} indirim!`, 'success');
+      } else if (diff > 0) {
+        showToast(`Fiyat artışı kaydedildi: ↑ ${formatPriceTL(diff)}`, 'info');
+      } else {
+        showToast('Fiyat bilgisi güncellendi.', 'info');
+      }
+    });
+
+    // Maliyet Ayarları Modalı
+    const costSettingsModal = document.getElementById('costSettingsModal');
+    document.getElementById('openCostSettingsBtn').addEventListener('click', () => {
+      document.getElementById('cfgTapuRate').value = String(costConfig.tapuRate);
+      document.getElementById('cfgAgentRate').value = String(costConfig.agentRate);
+      document.getElementById('cfgFixedFees').value = String(costConfig.fixedFees);
+      costSettingsModal.classList.remove('hidden');
+      costSettingsModal.classList.add('flex');
+    });
+    document.getElementById('closeCostSettingsBtn').addEventListener('click', () => {
+      costSettingsModal.classList.add('hidden');
+      costSettingsModal.classList.remove('flex');
+    });
+    costSettingsModal.addEventListener('click', (e) => {
+      if (e.target === costSettingsModal) {
+        costSettingsModal.classList.add('hidden');
+        costSettingsModal.classList.remove('flex');
+      }
+    });
+    document.getElementById('costSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      costConfig = {
+        tapuRate: Number(document.getElementById('cfgTapuRate').value),
+        agentRate: Number(document.getElementById('cfgAgentRate').value),
+        fixedFees: Number(document.getElementById('cfgFixedFees').value) || 0
+      };
+      saveLocalCache(currentRoomId);
+      costSettingsModal.classList.add('hidden');
+      costSettingsModal.classList.remove('flex');
+      renderListings();
+      showToast('Anahtar teslim maliyet oranları güncellendi!', 'success');
+    });
+
+    function syncFilterControlsUI() {
+      document.getElementById('filterNeighborhood').value = filterState.neighborhood;
+      document.getElementById('filterPriority').value = filterState.priority;
+      document.getElementById('filterTier').value = filterState.tier;
+      document.getElementById('filterRooms').value = filterState.rooms;
+      document.getElementById('sortMode').value = filterState.sortMode;
+
+      document.querySelectorAll('.quick-filter-btn').forEach((btn) => {
+        const tierVal = btn.getAttribute('data-quick-tier');
+        const active = filterState.tier === tierVal && !filterState.onlyPriceDrop;
+        btn.className = `quick-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+          active ? 'bg-emerald-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+        }`;
+      });
+
+      document.querySelectorAll('.quick-room-btn').forEach((btn) => {
+        const roomVal = btn.getAttribute('data-quick-room');
+        const active = filterState.rooms === roomVal;
+        btn.className = `quick-room-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+          active ? 'bg-sky-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+        }`;
+      });
+
+      const dropBtn = document.getElementById('quickPriceDropBtn');
+      if (dropBtn) {
+        dropBtn.className = `px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+          filterState.onlyPriceDrop ? 'bg-emerald-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+        }`;
+      }
+    }
+
+    function updateFilterState(partial) {
+      filterState = { ...filterState, ...partial };
+      renderListings();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-900 text-white border-emerald-700' : 'bg-slate-800 text-white border-slate-700';
+      toast.className = `${bg} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-sky-400'} shrink-0"></span>
+        <span>${escapeHTML(message)}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function copyTextSafely(textToCopy, successMsg) {
+      try {
+        const helperInput = document.createElement('textarea');
+        helperInput.value = textToCopy;
+        helperInput.setAttribute('readonly', '');
+        helperInput.style.position = 'fixed';
+        helperInput.style.opacity = '0';
+        document.body.appendChild(helperInput);
+        helperInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(helperInput);
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Kopyalama işlemi tamamlanamadı.', 'info');
+      }
+    }
+
+    // Özellikler -> Browser'da Aç Etkileşimleri
+    const browserTargetSelect = document.getElementById('browserTargetSelect');
+    const openInBrowserActionLink = document.getElementById('openInBrowserActionLink');
+
+    if (browserTargetSelect && openInBrowserActionLink) {
+      browserTargetSelect.addEventListener('change', (e) => {
+        openInBrowserActionLink.href = sanitizeHttpsUrl(e.target.value);
+      });
+
+      openInBrowserActionLink.addEventListener('click', (e) => {
+        const targetUrl = sanitizeHttpsUrl(browserTargetSelect.value || window.location.href);
+        openInBrowserActionLink.href = targetUrl;
+        try {
+          const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          if (opened) {
+            e.preventDefault();
+            showToast('Seçili bağlantı tarayıcıda yeni sekmede açıldı.', 'success');
+          }
+        } catch (err) {
+          // Tarayıcı varsayılan bağlantısına bırak
+        }
+      });
+    }
+
+    document.getElementById('copyBrowserTargetBtn').addEventListener('click', () => {
+      const targetUrl = sanitizeHttpsUrl(browserTargetSelect ? browserTargetSelect.value : window.location.href);
+      copyTextSafely(targetUrl, 'Güvenli bağlantı (https://) panoya kopyalandı.');
+    });
+
+    // Filtre ve Profil Olay Dinleyicileri
+    document.getElementById('filterNeighborhood').addEventListener('change', (e) => updateFilterState({ neighborhood: e.target.value }));
+    document.getElementById('filterPriority').addEventListener('change', (e) => updateFilterState({ priority: e.target.value, onlyPriorityVisit: false }));
+    document.getElementById('filterTier').addEventListener('change', (e) => updateFilterState({ tier: e.target.value }));
+    document.getElementById('filterRooms').addEventListener('change', (e) => updateFilterState({ rooms: e.target.value }));
+    document.getElementById('sortMode').addEventListener('change', (e) => updateFilterState({ sortMode: e.target.value }));
+
+    document.getElementById('onlyPriorityVisitBtn').addEventListener('click', () => {
+      updateFilterState({ onlyPriorityVisit: !filterState.onlyPriorityVisit, onlyLiked: false, onlyMutual: false });
+    });
+
+    document.getElementById('onlyLikedBtn').addEventListener('click', () => {
+      updateFilterState({ onlyLiked: !filterState.onlyLiked, onlyMutual: false, onlyPriorityVisit: false });
+    });
+
+    document.getElementById('onlyMutualBtn').addEventListener('click', () => {
+      updateFilterState({ onlyMutual: !filterState.onlyMutual, onlyLiked: false, onlyPriorityVisit: false });
+    });
+
+    document.getElementById('quickPriceDropBtn').addEventListener('click', () => {
+      updateFilterState({ onlyPriceDrop: !filterState.onlyPriceDrop });
+    });
+
+    document.querySelectorAll('.profile-switch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextProfile = btn.getAttribute('data-profile');
+        if (!nextProfile || nextProfile === activeProfile) return;
+        activeProfile = nextProfile;
+        localStorage.setItem(LOCAL_KEYS.PROFILE, activeProfile);
+        renderListings();
+        showToast(`Aktif kullanıcı profili: ${activeProfile}`, 'info');
+      });
+    });
+
+    document.getElementById('applyLearnedFiltersBtn').addEventListener('click', () => {
+      const prefs = computeLearnedPreferences();
+      if (prefs.likedCount === 0) return;
+      updateFilterState({
+        neighborhood: prefs.topNeighborhoods[0] || 'ALL',
+        rooms: prefs.topRooms[0] || 'ALL',
+        tier: prefs.topTiers[0] || 'ALL',
+        priority: 'ACTIVE',
+        sortMode: 'SMART_LIKES',
+        onlyLiked: false,
+        onlyMutual: false,
+        onlyPriorityVisit: false
+      });
+      showToast(`Akıllı filtre uygulandı: ${prefs.topNeighborhoods[0] || 'Tümü'}`, 'success');
+    });
+
+    document.querySelectorAll('.quick-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        updateFilterState({
+          tier: btn.getAttribute('data-quick-tier'),
+          onlyLiked: false,
+          onlyMutual: false,
+          onlyPriorityVisit: false,
+          onlyPriceDrop: false
+        })
+      );
+    });
+
+    document.querySelectorAll('.quick-room-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const room = btn.getAttribute('data-quick-room');
+        updateFilterState({
+          rooms: filterState.rooms === room ? 'ALL' : room,
+          onlyLiked: false,
+          onlyMutual: false,
+          onlyPriorityVisit: false
+        });
+      });
+    });
+
+    function clearAllFilters() {
+      updateFilterState({
+        neighborhood: 'ALL',
+        priority: 'ACTIVE',
+        tier: 'ALL',
+        rooms: 'ALL',
+        sortMode: 'SMART_LIKES',
+        onlyLiked: false,
+        onlyMutual: false,
+        onlyPriorityVisit: false,
+        onlyPriceDrop: false
+      });
+    }
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', clearAllFilters);
+    document.getElementById('emptyResetBtn').addEventListener('click', clearAllFilters);
+
+    // Oda & Güvenlik Modalı
+    const roomModal = document.getElementById('roomModal');
+    document.getElementById('openRoomModalBtn').addEventListener('click', () => {
+      updateRoomUIElements();
+      roomModal.classList.remove('hidden');
+      roomModal.classList.add('flex');
+    });
+    document.getElementById('closeRoomModalBtn').addEventListener('click', () => {
+      roomModal.classList.add('hidden');
+      roomModal.classList.remove('flex');
+    });
+    roomModal.addEventListener('click', (e) => {
+      if (e.target === roomModal) {
+        roomModal.classList.add('hidden');
+        roomModal.classList.remove('flex');
+      }
+    });
+
+    document.getElementById('switchRoomBtn').addEventListener('click', () => {
+      const nextRoom = document.getElementById('roomCodeInput').value;
+      familyLikes = { Ben: [], Eşim: [] };
+      priorityMap = {};
+      priceOverrides = {};
+      customListings = [];
+      subscribeToFamilyRoom(nextRoom);
+      showToast(`Odaya bağlanıldı: ${currentRoomId}`, 'success');
+    });
+
+    document.getElementById('saveAccessKeyBtn').addEventListener('click', () => {
+      const keyVal = document.getElementById('roomAccessKeyInput').value.trim();
+      if (!keyVal) {
+        localStorage.removeItem(LOCAL_KEYS.ACCESS_KEY_PREFIX + currentRoomId);
+        showToast('Oda erişim anahtarı temizlendi.', 'info');
+        return;
+      }
+      localStorage.setItem(LOCAL_KEYS.ACCESS_KEY_PREFIX + currentRoomId, keyVal);
+      showToast('Oda erişim anahtarı bu cihazda güvenli şekilde kaydedildi.', 'success');
+    });
+
+    document.getElementById('copyInviteLinkBtn').addEventListener('click', () => {
+      updateRoomUIElements();
+      const inviteUrl = document.getElementById('inviteLinkInput').value;
+      copyTextSafely(inviteUrl, 'Verisiz davet bağlantısı kopyalandı.');
+    });
+
+    document.getElementById('copyFirebaseRulesBtn').addEventListener('click', () => {
+      const rulesText = document.getElementById('firebaseRulesCodeBlock').textContent || '';
+      copyTextSafely(rulesText, 'Firebase Rules (auth != null) şablonu kopyalandı.');
+    });
+
+    document.getElementById('saveCustomFirebaseBtn').addEventListener('click', async () => {
+      const raw = document.getElementById('customFirebaseConfigInput').value.trim();
+      if (!raw) {
+        showToast('Lütfen geçerli bir Firebase JSON yapılandırması girin.', 'info');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error('apiKey ve projectId zorunludur.');
+        }
+        localStorage.setItem(LOCAL_KEYS.CUSTOM_FB_CONFIG, JSON.stringify(parsed));
+        showToast('Firebase yapılandırması kaydedildi, bağlanılıyor...', 'success');
+        await initFirebase();
+      } catch (e) {
+        showToast('Geçersiz JSON: apiKey ve projectId alanlarını kontrol edin.', 'info');
+      }
+    });
+
+    document.getElementById('clearCustomFirebaseBtn').addEventListener('click', async () => {
+      localStorage.removeItem(LOCAL_KEYS.CUSTOM_FB_CONFIG);
+      document.getElementById('customFirebaseConfigInput').value = '';
+      db = null;
+      auth = null;
+      firebaseUser = null;
+      showToast('Özel Firebase ayarı temizlendi.', 'info');
+      await initFirebase();
+    });
+
+    document.getElementById('resetRoomLikesBtn').addEventListener('click', async () => {
+      familyLikes = { Ben: [], Eşim: [] };
+      priorityMap = {};
+      priceOverrides = {};
+      renderListings();
+      await syncRoomToFirestore();
+      showToast(`${currentRoomId} odasındaki seçimler sıfırlandı.`, 'info');
+    });
+
+    // Yeni İlan Ekleme Modalı & Hassas Bilgi Uyarısı
+    const addModal = document.getElementById('addModal');
+    const addForm = document.getElementById('addListingForm');
+    const noteInputEl = addForm.querySelector('input[name="advisorNote"]');
+    const sensitiveWarningEl = document.getElementById('sensitiveWarningText');
+
+    noteInputEl.addEventListener('input', () => {
+      if (hasSensitiveInfo(noteInputEl.value)) {
+        sensitiveWarningEl.classList.remove('hidden');
+      } else {
+        sensitiveWarningEl.classList.add('hidden');
+      }
+    });
+
+    const closeAddModal = () => {
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+      sensitiveWarningEl.classList.add('hidden');
+    };
+
+    document.getElementById('openAddModalBtn').addEventListener('click', () => {
+      addModal.classList.remove('hidden');
+      addModal.classList.add('flex');
+    });
+    document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('cancelAddBtn').addEventListener('click', closeAddModal);
+    addModal.addEventListener('click', (e) => {
+      if (e.target === addModal) closeAddModal();
+    });
+
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const price = Number(fd.get('price')) || 9500000;
+      const age = Math.min(15, Math.max(0, Number(fd.get('age')) || 0));
+      const todayStr = new Date().toLocaleDateString('tr-TR');
+      const rawNote = String(fd.get('advisorNote') || '').trim();
+      const cleanNote = rawNote
+        ? maskSensitiveInfo(rawNote)
+        : `${activeProfile} tarafından ${currentRoomId} odasına eklendi.`;
+
+      const newListing = {
+        id: 'custom-' + Date.now(),
+        title: escapeHTML(String(fd.get('title')).trim()).replace(/&amp;/g, '&'),
+        neighborhood: String(fd.get('neighborhood')),
+        initialPrice: price,
+        price,
+        priceHistory: [{ date: todayStr, price }],
+        tier: price <= 10000000 ? 'BASE_10M' : 'FLEX_13M',
+        rooms: String(fd.get('rooms')),
+        areaNet: Number(fd.get('areaNet')) || 145,
+        age,
+        aidat: Number(fd.get('aidat')) || 3500,
+        commissionFree: fd.get('commissionFree') === 'true',
+        parking: 'Kapalı + Açık Otopark',
+        laundryPantry: String(fd.get('laundryPantry') || 'Çamaşır odası + Kiler').trim(),
+        enSuite: true,
+        creditEligible: true,
+        portal: String(fd.get('portal')),
+        url: sanitizeHttpsUrl(fd.get('url')),
+        advisorNote: cleanNote
+      };
+
+      customListings.unshift(newListing);
+      e.target.reset();
+      closeAddModal();
+      renderListings();
+      await syncRoomToFirestore();
+      showToast('Yeni ilan güvenli şekilde havuza eklendi!', 'success');
+    });
+
+    // Başlangıç
+    updateRoomUIElements();
+    syncBrowserFeatureSelector();
+    initFirebase();
+  </script>
+</body>
+</html>
