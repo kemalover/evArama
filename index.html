@@ -89,6 +89,9 @@
       .grid { grid-template-columns: 1fr; }
     }
   </style>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
   <header>
@@ -99,7 +102,7 @@
       </div>
       <div class="row">
         <span class="badge" id="roomBadge">Oda: Over-Ankara-2027</span>
-        <span class="badge" id="repoBadge">Repo: evArama</span>
+        <span class="badge" id="syncBadge">Firebase: Bağlanıyor...</span>
       </div>
     </div>
   </header>
@@ -122,7 +125,7 @@
         </button>
       </div>
       <p class="sub" style="margin-top:8px;">
-        <strong>Browser'da Aç:</strong> İlgili sayfa veya ilan bağlantısını yeni tarayıcı sekmesinde (<code>target="_blank" rel="noopener noreferrer"</code>) açar; tarayıcı engellerse bağlantıyı kolayca kopyalayabilirsiniz. Davet bağlantısında yalnızca <code>Over-Ankara-2027</code> oda kodu taşınır, beğeni ve özel notlar URL'ye eklenmez.
+        <strong>Browser'da Aç:</strong> İlgili sayfa veya ilan bağlantısını yeni tarayıcı sekmesinde (<code>target="_blank" rel="noopener noreferrer"</code>) açar; tarayıcı engellerse bağlantıyı kolayca kopyalayabilirsiniz. Davet bağlantısında yalnızca oda kodu taşınır, beğeni ve özel notlar URL'ye eklenmez.
       </p>
     </section>
 
@@ -132,7 +135,7 @@
         <label>Oda Kodu:
           <input type="text" id="roomInput" value="Over-Ankara-2027" />
         </label>
-        <button type="button" class="secondary" onclick="applyRoom()">Odayı Kaydet</button>
+        <button type="button" class="secondary" onclick="applyRoom()">Odayı Bağla</button>
         <label>Profil:
           <select id="profileSelect" onchange="render()">
             <option value="Ben">Ben</option>
@@ -201,8 +204,13 @@
     <section id="listingsGrid" class="grid"></section>
 
     <section class="panel">
-      <h2>Güvenlik &amp; Firebase Kural Şablonu (Over-Ankara-2027)</h2>
-      <p class="sub">Test modunda açık kurallar yerine kimliği doğrulanmış (<code>auth != null</code>) erişim kuralı kullanın:</p>
+      <h2>Firebase Realtime Database Bağlantı &amp; Kural Şablonu</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="fbApiKeyInput" style="flex:1; min-width:240px;" placeholder="Firebase API Key" />
+        <input type="text" id="fbDbUrlInput" style="flex:1.4; min-width:280px;" placeholder="https://evarama-default-rtdb.europe-west1.firebasedatabase.app" />
+        <button type="button" class="secondary" onclick="saveFirebaseConfig()">Firebase Bağlantısını Güncelle</button>
+      </div>
+      <p class="sub">Realtime Database kurallarında kimliği doğrulanmış (<code>auth != null</code>) erişim kullanın:</p>
       <pre>{
   "rules": {
     "rooms": {
@@ -217,7 +225,15 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "overs_ev_ariyor_state_v1";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v2";
+    const FB_CFG_KEY = "overs_ev_ariyor_fb_cfg_v1";
+
+    const DEFAULT_FB_CONFIG = {
+      apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
+      databaseURL: "https://evarama-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "evarama"
+    };
+
     const DEFAULT_STATE = {
       room: "Over-Ankara-2027",
       listings: [
@@ -266,26 +282,151 @@
       ]
     };
 
-    let state = loadState();
-
-    function loadState() {
+    function loadFbConfig() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.listings)) return structuredClone(DEFAULT_STATE);
+        const raw = localStorage.getItem(FB_CFG_KEY);
+        if (!raw) return { ...DEFAULT_FB_CONFIG };
+        const p = JSON.parse(raw);
         return {
-          room: sanitizeText(parsed.room || "Over-Ankara-2027") || "Over-Ankara-2027",
-          listings: parsed.listings
+          apiKey: (p.apiKey || DEFAULT_FB_CONFIG.apiKey).trim(),
+          databaseURL: (p.databaseURL || DEFAULT_FB_CONFIG.databaseURL).trim(),
+          projectId: (p.projectId || DEFAULT_FB_CONFIG.projectId).trim()
         };
       } catch {
-        return structuredClone(DEFAULT_STATE);
+        return { ...DEFAULT_FB_CONFIG };
       }
     }
 
-    function saveState() {
+    let fbConfig = loadFbConfig();
+    let fbDb = null;
+    let fbRoomRef = null;
+    let isRemoteUpdating = false;
+
+    function getInitialRoomFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const r = sanitizeText(params.get("room") || "");
+        return r || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function loadState() {
+      const queryRoom = getInitialRoomFromQuery();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const init = structuredClone(DEFAULT_STATE);
+          if (queryRoom) init.room = queryRoom;
+          return init;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.listings)) {
+          const init = structuredClone(DEFAULT_STATE);
+          if (queryRoom) init.room = queryRoom;
+          return init;
+        }
+        return {
+          room: queryRoom || sanitizeText(parsed.room || "Over-Ankara-2027") || "Over-Ankara-2027",
+          listings: parsed.listings
+        };
+      } catch {
+        const init = structuredClone(DEFAULT_STATE);
+        if (queryRoom) init.room = queryRoom;
+        return init;
+      }
+    }
+
+    let state = loadState();
+
+    function setSyncStatus(text) {
+      document.getElementById("syncBadge").textContent = text;
+    }
+
+    function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       document.getElementById("roomBadge").textContent = "Oda: " + state.room;
+    }
+
+    function pushToFirebase() {
+      if (!fbRoomRef || isRemoteUpdating) return;
+      fbRoomRef.set({
+        updatedAt: Date.now(),
+        listings: state.listings
+      }).then(() => {
+        setSyncStatus("Firebase: Senkron");
+      }).catch(() => {
+        setSyncStatus("Firebase: Yerel Mod (Kural/Auth)");
+      });
+    }
+
+    function saveState() {
+      saveLocalOnly();
+      pushToFirebase();
+    }
+
+    function connectFirebaseRoom() {
+      if (!window.firebase || !fbConfig.apiKey || !fbConfig.databaseURL) {
+        setSyncStatus("Firebase: Yerel Mod");
+        return;
+      }
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp({
+            apiKey: fbConfig.apiKey,
+            databaseURL: fbConfig.databaseURL,
+            projectId: fbConfig.projectId || "evarama"
+          });
+        }
+        fbDb = firebase.database();
+        const safeRoomKey = encodeURIComponent(state.room);
+        if (fbRoomRef) {
+          fbRoomRef.off();
+        }
+        fbRoomRef = fbDb.ref("rooms/" + safeRoomKey);
+        setSyncStatus("Firebase: Bağlanıyor...");
+
+        const startListener = () => {
+          fbRoomRef.on("value", (snap) => {
+            const val = snap.val();
+            if (val && Array.isArray(val.listings) && val.listings.length > 0) {
+              isRemoteUpdating = true;
+              state.listings = val.listings;
+              saveLocalOnly();
+              render();
+              isRemoteUpdating = false;
+              setSyncStatus("Firebase: Canlı");
+            } else {
+              pushToFirebase();
+            }
+          }, () => {
+            setSyncStatus("Firebase: Yerel Mod");
+          });
+        };
+
+        if (firebase.auth) {
+          firebase.auth().signInAnonymously()
+            .then(startListener)
+            .catch(startListener);
+        } else {
+          startListener();
+        }
+      } catch {
+        setSyncStatus("Firebase: Yerel Mod");
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const nextKey = sanitizeText(document.getElementById("fbApiKeyInput").value);
+      const nextUrl = document.getElementById("fbDbUrlInput").value.trim();
+      if (!nextKey || !isSafeHttpsUrl(nextUrl)) {
+        alert("Geçerli bir API Key ve https:// Firebase databaseURL girin.");
+        return;
+      }
+      fbConfig = { apiKey: nextKey, databaseURL: nextUrl, projectId: "evarama" };
+      localStorage.setItem(FB_CFG_KEY, JSON.stringify(fbConfig));
+      connectFirebaseRoom();
     }
 
     function sanitizeText(val) {
@@ -352,7 +493,8 @@
       const val = sanitizeText(document.getElementById("roomInput").value);
       state.room = val || "Over-Ankara-2027";
       document.getElementById("roomInput").value = state.room;
-      saveState();
+      saveLocalOnly();
+      connectFirebaseRoom();
       render();
     }
 
@@ -536,8 +678,11 @@
     }
 
     document.getElementById("roomInput").value = state.room;
-    saveState();
+    document.getElementById("fbApiKeyInput").value = fbConfig.apiKey;
+    document.getElementById("fbDbUrlInput").value = fbConfig.databaseURL;
+    saveLocalOnly();
     render();
+    connectFirebaseRoom();
   </script>
 </body>
 </html>
