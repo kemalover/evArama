@@ -216,8 +216,8 @@
         </div>
         <div class="meta-line">
           <span id="authUserInfo">Google Oturumu: Kontrol ediliyor...</span>
-          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.5</span>
-          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 19:49 +03:00</span>
+          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.6</span>
+          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 20:46 +03:00</span>
           <span id="actionsListingsUpdated">İlanlar Son Güncelleme: Bekleniyor...</span>
         </div>
       </section>
@@ -225,9 +225,9 @@
   </main>
 
   <script>
-    const APP_VERSION = "v2026.12.06.5";
-    const APP_TIMESTAMP = "2026-12-06 19:49 +03:00";
-    const STORAGE_KEY = "overs_ev_ariyor_state_v11";
+    const APP_VERSION = "v2026.12.06.6";
+    const APP_TIMESTAMP = "2026-12-06 20:46 +03:00";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v12";
 
     const FB_CONFIG = {
       apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
@@ -242,10 +242,20 @@
 
     function switchTab(tabName) {
       const isListings = tabName === "listings";
-      document.getElementById("tabListings").classList.toggle("active", isListings);
-      document.getElementById("tabActions").classList.toggle("active", !isListings);
-      document.getElementById("tabBtnListings").classList.toggle("active", isListings);
-      document.getElementById("tabBtnActions").classList.toggle("active", !isListings);
+      const tabListings = document.getElementById("tabListings");
+      const tabActions = document.getElementById("tabActions");
+      const btnListings = document.getElementById("tabBtnListings");
+      const btnActions = document.getElementById("tabBtnActions");
+
+      if (tabListings) tabListings.classList.toggle("active", isListings);
+      if (tabActions) tabActions.classList.toggle("active", !isListings);
+      if (btnListings) btnListings.classList.toggle("active", isListings);
+      if (btnActions) btnActions.classList.toggle("active", !isListings);
+    }
+
+    function setTextById(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
     }
 
     function formatTimestamp(ts) {
@@ -261,8 +271,17 @@
 
     function updateListingsTimestampDisplay() {
       const text = "İlanlar Son Güncelleme: " + formatTimestamp(state.listingsUpdatedAt);
-      document.getElementById("listingsUpdatedAt").textContent = text;
-      document.getElementById("actionsListingsUpdated").textContent = text;
+      setTextById("listingsUpdatedAt", text);
+      setTextById("actionsListingsUpdated", text);
+    }
+
+    function sanitizeText(val) {
+      return String(val || "")
+        .replace(/\b0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b/g, "[TELEFON GİZLENDİ]")
+        .replace(/\b\d{11}\b/g, "[KİMLİK/NO GİZLENDİ]")
+        .replace(/\bTR\d{2}[\sA-Z0-9]{20,28}\b/gi, "[IBAN GİZLENDİ]")
+        .replace(/\b(no|kapı\s*no|daire\s*no)\s*[:.]?\s*\d+\b/gi, "[KAPI NO GİZLENDİ]")
+        .trim();
     }
 
     function getInitialRoomFromQuery() {
@@ -295,29 +314,15 @@
 
     let state = loadState();
 
-    function setSyncStatus(text) {
-      document.getElementById("syncBadge").textContent = text;
-    }
-
-    function setSourceStatus(text) {
-      document.getElementById("sourceStatus").textContent = text;
-    }
-
-    function setAddStatus(text) {
-      document.getElementById("addStatus").textContent = text;
-    }
-
-    function setPasteStatus(text) {
-      document.getElementById("pasteStatus").textContent = text;
-    }
-
-    function setAuthStatus(text) {
-      document.getElementById("authUserInfo").textContent = text;
-    }
+    function setSyncStatus(text) { setTextById("syncBadge", text); }
+    function setSourceStatus(text) { setTextById("sourceStatus", text); }
+    function setAddStatus(text) { setTextById("addStatus", text); }
+    function setPasteStatus(text) { setTextById("pasteStatus", text); }
+    function setAuthStatus(text) { setTextById("authUserInfo", text); }
 
     function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      document.getElementById("roomBadge").textContent = "Oda: " + state.room;
+      setTextById("roomBadge", "Oda: " + state.room);
       updateListingsTimestampDisplay();
     }
 
@@ -343,6 +348,73 @@
       }
       saveLocalOnly();
       pushToFirebase(state.listingsUpdatedAt);
+    }
+
+    function normalizeFlexibleUrl(rawInput) {
+      let cleaned = String(rawInput || "").trim().replace(/\s+/g, "");
+      if (!cleaned) return null;
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleaned)) {
+        cleaned = "https://" + cleaned.replace(/^\/+/, "");
+      }
+      const parsed = new URL(cleaned);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return null;
+      }
+      if (!parsed.hostname || !parsed.hostname.includes(".")) {
+        return null;
+      }
+      return parsed.href;
+    }
+
+    function parseListingFromUrl(rawUrl) {
+      const parsed = new URL(rawUrl);
+      const fullText = decodeURIComponent((parsed.pathname + " " + parsed.search).replace(/[-_+]/g, " ")).toLowerCase();
+
+      const districtMap = [
+        { key: "yasamkent", label: "Yaşamkent" },
+        { key: "alacaatli", label: "Alacaatlı" },
+        { key: "dodurga", label: "Dodurga" },
+        { key: "turkkonut", label: "Türkkonut" },
+        { key: "cayyolu", label: "Çayyolu" },
+        { key: "umitkoy", label: "Ümitköy" },
+        { key: "golbasi", label: "Gölbaşı" }
+      ];
+      const matchedDistrict = districtMap.find(d => fullText.includes(d.key));
+      const district = matchedDistrict ? matchedDistrict.label : "Yaşamkent";
+
+      let rooms = "3+1";
+      if (fullText.includes("4+1") || fullText.includes("4 1")) rooms = "4+1";
+      else if (fullText.includes("3.5+1") || fullText.includes("3,5+1") || fullText.includes("3.5 1")) rooms = "3.5+1";
+
+      let price = 9850000;
+      const priceParam = parsed.searchParams.get("price_max") || parsed.searchParams.get("maxPrice") || parsed.searchParams.get("price");
+      const numericParam = priceParam ? Number(String(priceParam).replace(/[^\d]/g, "")) : 0;
+      if (numericParam >= 1000000 && numericParam <= 50000000) {
+        price = numericParam;
+      }
+
+      const hostName = parsed.hostname.replace(/^www\./, "");
+      const slugParts = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .slice(-1)[0] || hostName;
+      const cleanSlug = sanitizeText(slugParts.replace(/[-_]+/g, " ")) || hostName;
+      const title = `${district} — ${cleanSlug}`;
+
+      return {
+        id: "l_" + Date.now(),
+        title,
+        district,
+        rooms,
+        netM2: rooms === "4+1" ? 165 : (rooms === "3.5+1" ? 150 : 135),
+        price,
+        priceHistory: [{ price, label: "Link Kaydı" }],
+        agencyFee: true,
+        url: parsed.href,
+        priority: "İnceleniyor",
+        note: "Linkten eklendi (" + hostName + ").",
+        likes: { "Ben": false, "Eşim": false }
+      };
     }
 
     function normalizeListingRecord(raw, idx = 0) {
@@ -508,7 +580,8 @@
     }
 
     function parseAndSavePastedContent() {
-      const raw = document.getElementById("pasteInput").value.trim();
+      const pasteEl = document.getElementById("pasteInput");
+      const raw = pasteEl ? pasteEl.value.trim() : "";
       if (!raw) {
         setPasteStatus("Lütfen yapıştırılacak JSON veya metin girin.");
         return;
@@ -533,9 +606,7 @@
         setPasteStatus(`${list.length} adet ilan JSON'dan ayrıştırıldı ve Firebase (${state.room}) odasına kaydedildi.`);
         switchTab("listings");
         return;
-      } catch {
-        // JSON degilse serbest metin / link bloklari olarak ayristir
-      }
+      } catch {}
 
       const parsedItems = parseFreeTextListings(stripped);
       if (!parsedItems.length) {
@@ -624,7 +695,7 @@
       setAddStatus("Firebase'deki güncel ilanlar ilanlar.json olarak indirildi.");
     }
 
-        function attachRoomListener() {
+    function attachRoomListener() {
       if (!fbDb) return;
       const roomKey = encodeURIComponent(state.room);
       const uid = (firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : "guest";
@@ -686,7 +757,7 @@
             firebase.auth().signInWithRedirect(provider);
           } else {
             setSyncStatus("Firebase: Giriş Gerekli");
-            setAuthStatus("Google Oturumu Hatası (" + code + ") — 'Google ile Giriş Yap' butonuna basın.");
+            setAuthStatus("Google Oturumu: Açılmadı (" + code + ") — 'Google ile Giriş Yap' butonuna basın.");
           }
         });
     }
@@ -711,8 +782,8 @@
               setAuthStatus("Google Oturumu: " + (user.email || user.uid));
               attachRoomListener();
             } else {
-              setAuthStatus("Google Oturumu: Açık değil");
-              triggerGoogleSignIn();
+              setAuthStatus("Google Oturumu: Açık değil — 'Google ile Giriş Yap' butonuna basın veya pencereyi onaylayın.");
+              setSyncStatus("Firebase: Giriş Bekleniyor");
             }
           });
         } else {
@@ -723,3 +794,194 @@
         setAuthStatus("Google Oturumu Başlatılamadı: " + (e && e.message ? e.message : "hata"));
       }
     }
+
+    function addListingFromUrl(e) {
+      e.preventDefault();
+      const urlEl = document.getElementById("newUrl");
+      const rawUrl = urlEl ? urlEl.value.trim() : "";
+      try {
+        const normalizedUrl = normalizeFlexibleUrl(rawUrl);
+        if (!normalizedUrl) {
+          setAddStatus("Geçerli bir bağlantı veya site adresi girin.");
+          return;
+        }
+        const item = parseListingFromUrl(normalizedUrl);
+        state.listings.unshift(item);
+        if (urlEl) urlEl.value = "";
+        saveState(true);
+        render();
+        setAddStatus(`Eklendi ve Firebase'e yazıldı: ${item.title}`);
+      } catch {
+        setAddStatus("Geçerli bir bağlantı adresi girin.");
+      }
+    }
+
+    function applyRoom() {
+      const roomEl = document.getElementById("roomInput");
+      const val = sanitizeText(roomEl ? roomEl.value : "");
+      state.room = val || "Over-Ankara-2027";
+      if (roomEl) roomEl.value = state.room;
+      listenerStartedForRoom = "";
+      saveLocalOnly();
+      attachRoomListener();
+      render();
+    }
+
+    function calcTurnkey(item) {
+      const deedFee = Math.round(item.price * 0.02);
+      const commission = item.agencyFee ? Math.round(item.price * 0.024) : 0;
+      const appraisalAndBank = 38000;
+      const total = item.price + deedFee + commission + appraisalAndBank;
+      return { deedFee, commission, appraisalAndBank, total };
+    }
+
+    function calcComparableBadge(item, allItems) {
+      const unitPrice = item.price / Math.max(item.netM2, 1);
+      const peers = allItems.filter(x => x.id !== item.id && x.district === item.district);
+      const avgUnit = peers.length
+        ? peers.reduce((s, x) => s + x.price / Math.max(x.netM2, 1), 0) / peers.length
+        : unitPrice;
+      const diffPct = avgUnit ? Math.round(((unitPrice - avgUnit) / avgUnit) * 100) : 0;
+      if (diffPct <= -5) return { text: `Emsal Altı (${diffPct}% m²)`, cls: "good" };
+      if (diffPct >= 6) return { text: `Emsal Üstü (+${diffPct}% m²)`, cls: "high" };
+      return { text: `Emsal Dengede (${diffPct >= 0 ? "+" : ""}${diffPct}% m²)`, cls: "warn" };
+    }
+
+    function formatTL(n) {
+      return new Intl.NumberFormat("tr-TR").format(Math.round(n)) + " TL";
+    }
+
+    function toggleLike(id) {
+      const profileEl = document.getElementById("profileSelect");
+      const profile = profileEl ? profileEl.value : "Ben";
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      item.likes = item.likes || { "Ben": false, "Eşim": false };
+      item.likes[profile] = !item.likes[profile];
+      saveState(true);
+      render();
+    }
+
+    function changePriority(id, priority) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      item.priority = priority;
+      saveState(true);
+      render();
+    }
+
+    function updatePrice(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      const input = prompt("Yeni fiyatı TL cinsinden girin:", String(item.price));
+      if (!input) return;
+      const nextPrice = Number(String(input).replace(/[^\d]/g, ""));
+      if (!nextPrice || nextPrice < 500000) return;
+      item.priceHistory = item.priceHistory || [{ price: item.price, label: "Önceki" }];
+      item.priceHistory.push({ price: nextPrice, label: "Güncelleme" });
+      item.price = nextPrice;
+      saveState(true);
+      render();
+    }
+
+    function render() {
+      const profileEl = document.getElementById("profileSelect");
+      const districtEl = document.getElementById("districtFilter");
+      const priorityEl = document.getElementById("priorityFilter");
+      const onlyLikedEl = document.getElementById("onlyLiked");
+      const grid = document.getElementById("listingsGrid");
+      if (!grid) return;
+
+      const profile = profileEl ? profileEl.value : "Ben";
+      const district = districtEl ? districtEl.value : "ALL";
+      const priority = priorityEl ? priorityEl.value : "ALL";
+      const onlyLiked = Boolean(onlyLikedEl && onlyLikedEl.checked);
+
+      const filtered = state.listings.filter(item => {
+        if (district !== "ALL" && item.district !== district) return false;
+        if (priority !== "ALL" && item.priority !== priority) return false;
+        if (onlyLiked && !(item.likes && item.likes[profile])) return false;
+        return true;
+      });
+
+      grid.innerHTML = "";
+
+      filtered.forEach(item => {
+        const cost = calcTurnkey(item);
+        const comp = calcComparableBadge(item, state.listings);
+        const likes = item.likes || { "Ben": false, "Eşim": false };
+        const isLiked = Boolean(likes[profile]);
+        const bothLiked = Boolean(likes["Ben"] && likes["Eşim"]);
+        const firstPrice = item.priceHistory && item.priceHistory.length > 1 ? item.priceHistory[0].price : null;
+        const priceDiff = firstPrice !== null ? item.price - firstPrice : 0;
+
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-top">
+            <div>
+              <strong>${escapeHtml(item.title)}</strong>
+              <div class="sub">${escapeHtml(item.district)} · ${escapeHtml(item.rooms)} · ${item.netM2} m² net</div>
+            </div>
+            <div class="price">${formatTL(item.price)}</div>
+          </div>
+
+          ${item.url ? `<div class="link-line">${escapeHtml(item.url)}</div>` : ""}
+
+          <div class="pill-row">
+            <span class="pill ${comp.cls}">${escapeHtml(comp.text)}</span>
+            ${bothLiked ? '<span class="pill good">★ Ortak Favori (Ben + Eşim)</span>' : ""}
+            ${priceDiff < 0 ? `<span class="pill good">↓ ${formatTL(Math.abs(priceDiff))} Düştü</span>` : ""}
+            ${priceDiff > 0 ? `<span class="pill high">↑ ${formatTL(priceDiff)} Arttı</span>` : ""}
+          </div>
+
+          <div class="cost-box">
+            <strong>Anahtar Teslim Toplam Maliyet: ${formatTL(cost.total)}</strong><br />
+            Tapu Harcı (%2): ${formatTL(cost.deedFee)} · Komisyon: ${formatTL(cost.commission)} · Ekspertiz/Dosya: ${formatTL(cost.appraisalAndBank)}
+          </div>
+
+          <div class="row">
+            <label class="sub">Öncelik:
+              <select onchange="changePriority('${item.id}', this.value)">
+                <option value="Gezilecek" ${item.priority === "Gezilecek" ? "selected" : ""}>1. Öncelik: Gezilecek</option>
+                <option value="Yedek" ${item.priority === "Yedek" ? "selected" : ""}>2. Öncelik: Yedek Liste</option>
+                <option value="İnceleniyor" ${item.priority === "İnceleniyor" ? "selected" : ""}>İnceleniyor</option>
+                <option value="Elendi" ${item.priority === "Elendi" ? "selected" : ""}>Elendi</option>
+              </select>
+            </label>
+            <button type="button" class="secondary" onclick="updatePrice('${item.id}')">Fiyat Güncelle</button>
+          </div>
+
+          ${item.note ? `<div class="sub">Not: ${escapeHtml(item.note)}</div>` : ""}
+
+          <div class="actions">
+            <button type="button" class="like-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${item.id}')">
+              ${isLiked ? "♥ Beğenildi" : "♥ Beğen"}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const roomInput = document.getElementById("roomInput");
+      if (roomInput) roomInput.value = state.room;
+      setTextById("appVersionInfo", "index.html Versiyon: " + APP_VERSION);
+      setTextById("appBuildTimestamp", "index.html Zaman Damgası: " + APP_TIMESTAMP);
+      saveLocalOnly();
+      render();
+      connectFirebaseRoom();
+    });
+  </script>
+</body>
+</html>
