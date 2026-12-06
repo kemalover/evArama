@@ -65,7 +65,10 @@
       font: inherit; border-radius: 9px; border: 1px solid var(--border); padding: 9px 12px;
     }
     input, select, textarea { background: #fff; color: var(--text); }
-    textarea { width: 100%; min-height: 180px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; }
+    textarea {
+      width: 100%; min-height: 180px; resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem;
+    }
     button {
       cursor: pointer; background: var(--accent); color: #fff; border: none; font-weight: 600;
     }
@@ -199,20 +202,22 @@
       </section>
 
       <section class="panel">
-        <h2>Oda ve JSON Aktarım İşlemleri</h2>
+        <h2>Oda, Google Hesabı ve JSON Aktarım İşlemleri</h2>
         <div class="row">
           <label>Oda Kodu:
             <input type="text" id="roomInput" value="Over-Ankara-2027" />
           </label>
           <button type="button" class="secondary" onclick="applyRoom()">Odayı Bağla</button>
+          <button type="button" class="secondary" onclick="triggerGoogleSignIn()">Google ile Giriş Yap</button>
           <button type="button" class="secondary" onclick="triggerJsonUpload()">JSON Dosyası Yükle</button>
           <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonFileUpload(event)" />
           <button type="button" class="secondary" onclick="copyJsonOutput()">ilanlar.json Kopyala</button>
           <button type="button" class="secondary" onclick="downloadJsonOutput()">ilanlar.json İndir</button>
         </div>
         <div class="meta-line">
-          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.4</span>
-          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 19:05 +03:00</span>
+          <span id="authUserInfo">Google Oturumu: Kontrol ediliyor...</span>
+          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.5</span>
+          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 19:49 +03:00</span>
           <span id="actionsListingsUpdated">İlanlar Son Güncelleme: Bekleniyor...</span>
         </div>
       </section>
@@ -220,8 +225,491 @@
   </main>
 
   <script>
-    const APP_VERSION = "v2026.12.06.4";
-    const APP_TIMESTAMP = "2026-12-06 19:05 +03:00";
-    const STORAGE_KEY = "overs_ev_ariyor_state_v10";
+    const APP_VERSION = "v2026.12.06.5";
+    const APP_TIMESTAMP = "2026-12-06 19:49 +03:00";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v11";
 
-    const
+    const FB_CONFIG = {
+      apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
+      databaseURL: "https://evarama-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "evarama"
+    };
+
+    let fbDb = null;
+    let fbRoomRef = null;
+    let isRemoteUpdating = false;
+    let listenerStartedForRoom = "";
+
+    function switchTab(tabName) {
+      const isListings = tabName === "listings";
+      document.getElementById("tabListings").classList.toggle("active", isListings);
+      document.getElementById("tabActions").classList.toggle("active", !isListings);
+      document.getElementById("tabBtnListings").classList.toggle("active", isListings);
+      document.getElementById("tabBtnActions").classList.toggle("active", !isListings);
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return "Henüz kayıt yok";
+      const d = typeof ts === "number" ? new Date(ts) : new Date(String(ts));
+      if (Number.isNaN(d.getTime())) return String(ts);
+      return new Intl.DateTimeFormat("tr-TR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Europe/Istanbul"
+      }).format(d);
+    }
+
+    function updateListingsTimestampDisplay() {
+      const text = "İlanlar Son Güncelleme: " + formatTimestamp(state.listingsUpdatedAt);
+      document.getElementById("listingsUpdatedAt").textContent = text;
+      document.getElementById("actionsListingsUpdated").textContent = text;
+    }
+
+    function getInitialRoomFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const r = sanitizeText(params.get("room") || "");
+        return r || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function loadState() {
+      const queryRoom = getInitialRoomFromQuery();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return { room: queryRoom || "Over-Ankara-2027", listings: [], listingsUpdatedAt: null };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          room: queryRoom || sanitizeText(parsed.room || "Over-Ankara-2027") || "Over-Ankara-2027",
+          listings: Array.isArray(parsed.listings) ? parsed.listings : [],
+          listingsUpdatedAt: parsed.listingsUpdatedAt || null
+        };
+      } catch {
+        return { room: queryRoom || "Over-Ankara-2027", listings: [], listingsUpdatedAt: null };
+      }
+    }
+
+    let state = loadState();
+
+    function setSyncStatus(text) {
+      document.getElementById("syncBadge").textContent = text;
+    }
+
+    function setSourceStatus(text) {
+      document.getElementById("sourceStatus").textContent = text;
+    }
+
+    function setAddStatus(text) {
+      document.getElementById("addStatus").textContent = text;
+    }
+
+    function setPasteStatus(text) {
+      document.getElementById("pasteStatus").textContent = text;
+    }
+
+    function setAuthStatus(text) {
+      document.getElementById("authUserInfo").textContent = text;
+    }
+
+    function saveLocalOnly() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById("roomBadge").textContent = "Oda: " + state.room;
+      updateListingsTimestampDisplay();
+    }
+
+    function pushToFirebase(explicitUpdatedAt = null) {
+      if (!fbRoomRef || isRemoteUpdating) return;
+      const stamp = explicitUpdatedAt || state.listingsUpdatedAt || Date.now();
+      state.listingsUpdatedAt = stamp;
+      saveLocalOnly();
+      fbRoomRef.set({
+        updatedAt: stamp,
+        listings: state.listings
+      }).then(() => {
+        setSyncStatus("Firebase: Senkron");
+      }).catch((err) => {
+        setSyncStatus("Firebase: Yazma Hatası");
+        setSourceStatus("Firebase yazma izni/kuralı kontrol edilmeli (" + (err && err.code ? err.code : "hata") + ")");
+      });
+    }
+
+    function saveState(touchTimestamp = true) {
+      if (touchTimestamp) {
+        state.listingsUpdatedAt = Date.now();
+      }
+      saveLocalOnly();
+      pushToFirebase(state.listingsUpdatedAt);
+    }
+
+    function normalizeListingRecord(raw, idx = 0) {
+      const normalizedUrl = raw && raw.url ? (normalizeFlexibleUrl(raw.url) || String(raw.url).trim()) : "";
+      const fallback = normalizedUrl ? parseListingFromUrl(normalizedUrl) : {
+        id: "l_" + Date.now() + "_" + idx,
+        title: "İlan #" + (idx + 1),
+        district: "Yaşamkent",
+        rooms: "3+1",
+        netM2: 135,
+        price: 9850000,
+        priceHistory: [{ price: 9850000, label: "İlk Kayıt" }],
+        agencyFee: true,
+        url: "",
+        priority: "İnceleniyor",
+        note: "",
+        likes: { "Ben": false, "Eşim": false }
+      };
+
+      const price = Number(raw && raw.price) || fallback.price;
+      return {
+        id: sanitizeText(raw && raw.id) || fallback.id,
+        title: sanitizeText(raw && raw.title) || fallback.title,
+        district: sanitizeText(raw && raw.district) || fallback.district,
+        rooms: sanitizeText(raw && raw.rooms) || fallback.rooms,
+        netM2: Number(raw && raw.netM2) || fallback.netM2,
+        price,
+        priceHistory: Array.isArray(raw && raw.priceHistory) && raw.priceHistory.length
+          ? raw.priceHistory
+          : [{ price, label: "Kayıt" }],
+        agencyFee: typeof (raw && raw.agencyFee) === "boolean" ? raw.agencyFee : true,
+        url: normalizedUrl,
+        priority: sanitizeText(raw && raw.priority) || "İnceleniyor",
+        note: sanitizeText(raw && raw.note) || "",
+        likes: {
+          "Ben": Boolean(raw && raw.likes && raw.likes["Ben"]),
+          "Eşim": Boolean(raw && raw.likes && raw.likes["Eşim"])
+        }
+      };
+    }
+
+    function mergeListingsFromJson(jsonListings, overwriteExisting = false) {
+      if (!Array.isArray(jsonListings) || jsonListings.length === 0) return false;
+      const cleanedIncoming = jsonListings.map((item, idx) => normalizeListingRecord(item, idx));
+      const existingMap = new Map(state.listings.map(item => [item.id, item]));
+
+      if (overwriteExisting) {
+        const merged = cleanedIncoming.map(item => {
+          const prev = existingMap.get(item.id);
+          return prev
+            ? {
+                ...item,
+                likes: {
+                  "Ben": Boolean((prev.likes && prev.likes["Ben"]) || (item.likes && item.likes["Ben"])),
+                  "Eşim": Boolean((prev.likes && prev.likes["Eşim"]) || (item.likes && item.likes["Eşim"]))
+                },
+                priority: prev.priority || item.priority || "İnceleniyor"
+              }
+            : item;
+        });
+        const incomingIds = new Set(cleanedIncoming.map(x => x.id));
+        const customOnes = state.listings.filter(x => !incomingIds.has(x.id));
+        state.listings = [...customOnes, ...merged];
+        return true;
+      }
+
+      let added = false;
+      cleanedIncoming.forEach(item => {
+        if (!existingMap.has(item.id)) {
+          state.listings.push(item);
+          added = true;
+        }
+      });
+      return added;
+    }
+
+    function detectDistrictFromText(text) {
+      const lower = String(text || "").toLowerCase();
+      const map = [
+        { keys: ["yaşamkent", "yasamkent"], label: "Yaşamkent" },
+        { keys: ["alacaatlı", "alacaatli"], label: "Alacaatlı" },
+        { keys: ["dodurga"], label: "Dodurga" },
+        { keys: ["türkkonut", "turkkonut"], label: "Türkkonut" },
+        { keys: ["çayyolu", "cayyolu"], label: "Çayyolu" },
+        { keys: ["ümitköy", "umitkoy"], label: "Ümitköy" },
+        { keys: ["gölbaşı", "golbasi", "incek", "kızılcaşar"], label: "Gölbaşı" }
+      ];
+      const found = map.find(item => item.keys.some(k => lower.includes(k)));
+      return found ? found.label : "Yaşamkent";
+    }
+
+    function detectRoomsFromText(text) {
+      const lower = String(text || "").toLowerCase();
+      if (lower.includes("4+1") || lower.includes("4 1")) return "4+1";
+      if (lower.includes("3.5+1") || lower.includes("3,5+1") || lower.includes("3.5 1")) return "3.5+1";
+      return "3+1";
+    }
+
+    function detectPriceFromText(text) {
+      const str = String(text || "");
+      const mMatch = str.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*m\b/i);
+      if (mMatch) {
+        const val = Number(mMatch[1].replace(",", ".")) * 1000000;
+        if (val >= 1000000 && val <= 50000000) return Math.round(val);
+      }
+      const tlMatch = str.match(/(\d{1,2}[.,]\d{3}[.,]\d{3})/);
+      if (tlMatch) {
+        const val = Number(tlMatch[1].replace(/[.,]/g, ""));
+        if (val >= 1000000 && val <= 50000000) return val;
+      }
+      return 9850000;
+    }
+
+    function detectM2FromText(text, rooms) {
+      const m2Match = String(text || "").match(/(\d{2,3})\s*m²/i);
+      if (m2Match) {
+        const val = Number(m2Match[1]);
+        if (val >= 60 && val <= 400) return val;
+      }
+      return rooms === "4+1" ? 165 : (rooms === "3.5+1" ? 150 : 135);
+    }
+
+    function parseFreeTextListings(rawText) {
+      const cleaned = rawText.replace(/```(?:json|text)?/gi, "").replace(/```/g, "").trim();
+      const blocks = cleaned
+        .split(/\n\s*\n|^[\s*-]+(?=[A-ZÇĞİÖŞÜ0-9])/m)
+        .map(b => b.trim())
+        .filter(Boolean);
+
+      const results = [];
+      blocks.forEach((block, idx) => {
+        const urlMatch = block.match(/(https?:\/\/[^\s)]+|www\.[^\s)]+)/i);
+        const normalizedUrl = urlMatch ? (normalizeFlexibleUrl(urlMatch[0]) || "") : "";
+        const lines = block.split("\n").map(l => l.replace(/^[\s*•-]+/, "").trim()).filter(Boolean);
+        const firstLine = lines[0] || "";
+        const district = detectDistrictFromText(block);
+        const rooms = detectRoomsFromText(block);
+        const price = detectPriceFromText(block);
+        const netM2 = detectM2FromText(block, rooms);
+
+        if (!normalizedUrl && lines.length === 1 && firstLine.length < 15) return;
+
+        const baseTitle = firstLine && !/^https?:\/\//i.test(firstLine)
+          ? sanitizeText(firstLine).slice(0, 90)
+          : (normalizedUrl ? parseListingFromUrl(normalizedUrl).title : `${district} — İlan #${idx + 1}`);
+
+        results.push({
+          id: "l_txt_" + Date.now() + "_" + idx,
+          title: baseTitle,
+          district,
+          rooms,
+          netM2,
+          price,
+          priceHistory: [{ price, label: "Metin Kaydı" }],
+          agencyFee: true,
+          url: normalizedUrl,
+          priority: price > 10500000 ? "Yedek" : "İnceleniyor",
+          note: sanitizeText(lines.slice(1).join(" | ").replace(/(https?:\/\/[^\s)]+|www\.[^\s)]+)/gi, "")).slice(0, 180) || "Yapıştırılan metinden ayrıştırıldı.",
+          likes: { "Ben": false, "Eşim": false }
+        });
+      });
+      return results;
+    }
+
+    function parseAndSavePastedContent() {
+      const raw = document.getElementById("pasteInput").value.trim();
+      if (!raw) {
+        setPasteStatus("Lütfen yapıştırılacak JSON veya metin girin.");
+        return;
+      }
+
+      const stripped = raw.replace(/^```(?:json|text)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+      try {
+        const parsedJson = JSON.parse(stripped);
+        const list = Array.isArray(parsedJson)
+          ? parsedJson
+          : (Array.isArray(parsedJson.listings) ? parsedJson.listings : []);
+        if (!list.length) {
+          setPasteStatus("JSON yapıştırıldı ancak içinde 'listings' listesi bulunamadı.");
+          return;
+        }
+        const jsonStamp = (!Array.isArray(parsedJson) && parsedJson.updatedAt) ? parsedJson.updatedAt : Date.now();
+        mergeListingsFromJson(list, true);
+        state.listingsUpdatedAt = jsonStamp;
+        saveState(false);
+        render();
+        setPasteStatus(`${list.length} adet ilan JSON'dan ayrıştırıldı ve Firebase (${state.room}) odasına kaydedildi.`);
+        switchTab("listings");
+        return;
+      } catch {
+        // JSON degilse serbest metin / link bloklari olarak ayristir
+      }
+
+      const parsedItems = parseFreeTextListings(stripped);
+      if (!parsedItems.length) {
+        setPasteStatus("Metinden geçerli ilan veya bağlantı ayrıştırılamadı.");
+        return;
+      }
+
+      const existingUrls = new Set(state.listings.map(x => x.url).filter(Boolean));
+      let addedCount = 0;
+      parsedItems.reverse().forEach(item => {
+        if (item.url && existingUrls.has(item.url)) return;
+        state.listings.unshift(item);
+        if (item.url) existingUrls.add(item.url);
+        addedCount++;
+      });
+
+      saveState(true);
+      render();
+      setPasteStatus(`${addedCount} yeni kayıt metinden ayrıştırılıp Firebase (${state.room}) odasına kaydedildi.`);
+      switchTab("listings");
+    }
+
+    function triggerJsonUpload() {
+      const input = document.getElementById("jsonFileInput");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    }
+
+    async function handleJsonFileUpload(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data) ? data : (Array.isArray(data.listings) ? data.listings : []);
+        if (!list.length) {
+          setAddStatus("JSON dosyasında geçerli bir 'listings' dizisi bulunamadı.");
+          return;
+        }
+        const jsonStamp = (!Array.isArray(data) && data.updatedAt) ? data.updatedAt : Date.now();
+        mergeListingsFromJson(list, true);
+        state.listingsUpdatedAt = jsonStamp;
+        saveState(false);
+        render();
+        setSourceStatus(`Kaynak: Firebase (${state.room}) · ${file.name} (${list.length} kayıt)`);
+        setAddStatus(`${file.name} yüklendi ve doğrudan Firebase (${state.room}) odasına yazıldı.`);
+      } catch {
+        setAddStatus("JSON dosyası okunamadı. Lütfen geçerli bir .json dosyası seçin.");
+      }
+    }
+
+    function buildJsonPayload() {
+      return JSON.stringify({
+        room: state.room,
+        updatedAt: new Date(state.listingsUpdatedAt || Date.now()).toISOString(),
+        listings: state.listings
+      }, null, 2);
+    }
+
+    function copyJsonOutput() {
+      const payload = buildJsonPayload();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(payload).then(() => {
+          setAddStatus("Firebase'deki güncel ilanlar JSON olarak panoya kopyalandı.");
+        }).catch(() => {
+          prompt("ilanlar.json içeriği:", payload);
+        });
+      } else {
+        prompt("ilanlar.json içeriği:", payload);
+      }
+    }
+
+    function downloadJsonOutput() {
+      const payload = buildJsonPayload();
+      const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ilanlar.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setAddStatus("Firebase'deki güncel ilanlar ilanlar.json olarak indirildi.");
+    }
+
+    function attachRoomListener() {
+      if (!fbDb) return;
+      const roomKey = encodeURIComponent(state.room);
+      const uniqueKey = roomKey + "::" + (firebase.auth && firebase.auth().currentUser ? firebase.auth().currentUser.uid : "guest");
+      if (listenerStartedForRoom === uniqueKey && fbRoomRef) return;
+      listenerStartedForRoom = uniqueKey;
+
+      if (fbRoomRef) {
+        fbRoomRef.off();
+      }
+      fbRoomRef = fbDb.ref("rooms/" + roomKey);
+
+      fbRoomRef.on("value", (snap) => {
+        const val = snap.val();
+        if (val && Array.isArray(val.listings)) {
+          isRemoteUpdating = true;
+          state.listings = val.listings;
+          if (val.updatedAt) {
+            state.listingsUpdatedAt = val.updatedAt;
+          }
+          saveLocalOnly();
+          render();
+          isRemoteUpdating = false;
+          setSyncStatus("Firebase: Canlı");
+          setSourceStatus(`Kaynak: Firebase (${state.room}) · ${state.listings.length} kayıt senkron`);
+        } else if (state.listings.length > 0) {
+          pushToFirebase();
+        } else {
+          setSyncStatus("Firebase: Canlı");
+          setSourceStatus(`Kaynak: Firebase (${state.room}) · Boş oda`);
+        }
+      }, (err) => {
+        setSyncStatus("Firebase: Yetki/Kural Hatası");
+        setSourceStatus("Kaynak: Yerel tarayıcı verisi (" + (err && err.code ? err.code : "erişim reddedildi") + ")");
+      });
+    }
+
+    function triggerGoogleSignIn() {
+      if (!window.firebase || !firebase.auth) return;
+      const provider = new firebase.auth.GoogleAuthProvider();
+      setSyncStatus("Firebase: Google Girişi...");
+      setAuthStatus("Google Oturumu: Pencere açılıyor...");
+      firebase.auth().signInWithPopup(provider)
+        .then((res) => {
+          const email = res && res.user && res.user.email ? res.user.email : "Giriş yapıldı";
+          setAuthStatus("Google Oturumu: " + email);
+          attachRoomListener();
+        })
+        .catch((err) => {
+          if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+            firebase.auth().signInWithRedirect(provider);
+          } else {
+            setSyncStatus("Firebase: Giriş Bekleniyor");
+            setAuthStatus("Google Oturumu: Açılmadı (" + (err && err.code ? err.code : "iptal/hata") + ")");
+          }
+        });
+    }
+
+    function connectFirebaseRoom() {
+      if (!window.firebase || !FB_CONFIG.apiKey || !FB_CONFIG.databaseURL) {
+        setSyncStatus("Firebase: Yerel Mod");
+        setAuthStatus("Google Oturumu: Yapılandırılmadı");
+        return;
+      }
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FB_CONFIG);
+        }
+        fbDb = firebase.database();
+        listenerStartedForRoom = "";
+        setSyncStatus("Firebase: Bağlanıyor...");
+
+        if (firebase.auth) {
+          firebase.auth().onAuthStateChanged((user) => {
+            if (user) {
+              setAuthStatus("Google Oturumu: " + (user.email || user.uid));
+              attachRoomListener();
+            } else {
+              setAuthStatus("Google Oturumu: Giriş bekleniyor");
+              triggerGoogleSignIn();
+            }
+          });
+        } else {
+          setAuthStatus("Google Oturumu: Auth modülü yok");
+          attachRoomListener();
+        }
+      } catch {
+        setSyncStatus("Firebase: Yerel Mod");
+        setAuthStatus("Google Oturumu: Başlatı
