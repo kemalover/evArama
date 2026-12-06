@@ -55,7 +55,7 @@
     button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
     button.like-btn { background: #fff0f3; color: #be123c; border: 1px solid #fecdd3; }
     button.like-btn.liked { background: #e11d48; color: #fff; border-color: #e11d48; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin: 16px 0; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 15px; display: flex; flex-direction: column; gap: 10px;
@@ -145,6 +145,8 @@
       <div class="sub" id="jsonStatus" style="margin-top:8px;">Kaynak: ilanlar.json kontrol ediliyor...</div>
     </section>
 
+    <section id="listingsGrid" class="grid"></section>
+
     <section class="panel">
       <h2>Yeni İlan Ekle</h2>
       <form class="row" onsubmit="addListing(event)">
@@ -176,8 +178,6 @@
         Uyarı: Not alanında telefon, kimlik/kart/IBAN veya açık adres kalıbı algılandı. Kayıt/paylaşım sırasında bu alan otomatik maskelenir.
       </div>
     </section>
-
-    <section id="listingsGrid" class="grid"></section>
   </main>
 
   <script>
