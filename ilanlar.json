@@ -1,0 +1,106 @@
+{
+  "room": "Over-Ankara-2027",
+  "updatedAt": "2026-12-06",
+  "listings": [
+    {
+      "id": "l1",
+      "title": "Türkkonut Merkez — 3+1 Kiler & Çamaşır Nişli Site",
+      "district": "Türkkonut",
+      "rooms": "3+1",
+      "netM2": 136,
+      "price": 9450000,
+      "priceHistory": [
+        { "price": 9850000, "label": "İlk Fiyat" },
+        { "price": 9450000, "label": "Güncel" }
+      ],
+      "agencyFee": true,
+      "url": "https://www.sahibinden.com/satilik-daire/ankara-cankaya-turkkonut-mh?price_max=10000000",
+      "priority": "Gezilecek",
+      "note": "4-10 yaş bandı, site içi, kapalı+açık otopark, ebeveyn banyolu ve krediye uygun.",
+      "likes": { "Ben": false, "Eşim": false }
+    },
+    {
+      "id": "l2",
+      "title": "Dodurga (Beytepe-Yaşamkent Aksı) — Genç Site Ebeveyn & Kilerli",
+      "district": "Dodurga",
+      "rooms": "3+1",
+      "netM2": 132,
+      "price": 9650000,
+      "priceHistory": [
+        { "price": 9900000, "label": "İlk Fiyat" },
+        { "price": 9650000, "label": "Güncel" }
+      ],
+      "agencyFee": true,
+      "url": "https://www.sahibinden.com/satilik-daire/ankara-cankaya-dodurga-mh?price_max=10000000",
+      "priority": "Gezilecek",
+      "note": "2-8 yaş, kapalı+açık otopark, krediye uygun, çamaşır/kiler alanı mevcut.",
+      "likes": { "Ben": true, "Eşim": false }
+    },
+    {
+      "id": "l3",
+      "title": "Yaşamkent Güney Çeperi — Oturmuş Site İçi 3+1",
+      "district": "Yaşamkent",
+      "rooms": "3+1",
+      "netM2": 128,
+      "price": 9850000,
+      "priceHistory": [
+        { "price": 9850000, "label": "İlk Fiyat" }
+      ],
+      "agencyFee": true,
+      "url": "https://www.sahibinden.com/satilik-daire/ankara-cankaya-yasamkent-mh?price_max=10000000",
+      "priority": "İnceleniyor",
+      "note": "8-14 yaş, kapalı+açık otopark, ebeveyn banyolu, krediye uygun.",
+      "likes": { "Ben": false, "Eşim": false }
+    },
+    {
+      "id": "l4",
+      "title": "Gölbaşı İncek/Kızılcaşar — Ayrı Çamaşır Odalı",
+      "district": "Gölbaşı",
+      "rooms": "3+1",
+      "netM2": 138,
+      "price": 9750000,
+      "priceHistory": [
+        { "price": 10100000, "label": "İlk Fiyat" },
+        { "price": 9750000, "label": "İndirim" }
+      ],
+      "agencyFee": false,
+      "url": "https://www.emlakjet.com/satilik-daire/ankara-golbasi/",
+      "priority": "İnceleniyor",
+      "note": "0-15 yaş arası, kapalı+açık otopark, ebeveyn banyolu.",
+      "likes": { "Ben": false, "Eşim": false }
+    },
+    {
+      "id": "l5",
+      "title": "Yaşamkent & Alacaatlı Bulvar Çeperi — Tam Donanımlı Site",
+      "district": "Alacaatlı",
+      "rooms": "3.5+1",
+      "netM2": 162,
+      "price": 12450000,
+      "priceHistory": [
+        { "price": 12450000, "label": "İlk Fiyat" }
+      ],
+      "agencyFee": true,
+      "url": "https://www.sahibinden.com/satilik-daire/ankara-cankaya-alacaatli-mh?price_min=10000000&price_max=13000000",
+      "priority": "Yedek",
+      "note": "12-13M esnek bant; ayrı çamaşır odası + kiler + kapalı/açık otopark eksiksiz.",
+      "likes": { "Ben": false, "Eşim": true }
+    },
+    {
+      "id": "l6",
+      "title": "Çayyolu & Ümitköy (Koru-Konutkent Sınırı) — Nitelikli Site İçi",
+      "district": "Çayyolu",
+      "rooms": "3.5+1",
+      "netM2": 150,
+      "price": 12650000,
+      "priceHistory": [
+        { "price": 12900000, "label": "İlk Fiyat" },
+        { "price": 12650000, "label": "Güncel" }
+      ],
+      "agencyFee": true,
+      "url": "https://www.sahibinden.com/satilik-daire/ankara-cankaya-cayyolu-mh?price_min=10000000&price_max=13000000",
+      "priority": "Yedek",
+      "note": "12-13M esnek bant; ebeveyn banyolu + kiler + kapalı/açık otopark.",
+      "likes": { "Ben": false, "Eşim": false }
+    }
+  ]
+}
