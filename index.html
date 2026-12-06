@@ -63,6 +63,10 @@
     .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .price { font-size: 1.22rem; font-weight: 700; color: var(--accent); }
     .sub { color: var(--muted); font-size: 0.86rem; }
+    .link-line {
+      font-size: 0.8rem; word-break: break-all; color: var(--accent);
+      background: var(--soft); padding: 6px 8px; border-radius: 8px;
+    }
     .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .pill {
       font-size: 0.78rem; padding: 3px 9px; border-radius: 999px;
@@ -76,10 +80,6 @@
       padding: 10px; font-size: 0.84rem;
     }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-    .alert-warn {
-      background: #fffbeb; border: 1px solid #f59e0b; color: #78350f;
-      padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; margin-top: 8px;
-    }
     @media (max-width: 640px) {
       .grid { grid-template-columns: 1fr; }
     }
@@ -110,7 +110,10 @@
           <input type="text" id="roomInput" value="Over-Ankara-2027" />
         </label>
         <button type="button" class="secondary" onclick="applyRoom()">Odayı Bağla</button>
-        <button type="button" class="secondary" onclick="syncFromJsonFile(true)">ilanlar.json Yenile</button>
+        <button type="button" class="secondary" onclick="triggerJsonUpload()">JSON Dosyası Yükle</button>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonFileUpload(event)" />
+        <button type="button" class="secondary" onclick="copyJsonOutput()">ilanlar.json Kopyala</button>
+        <button type="button" class="secondary" onclick="downloadJsonOutput()">ilanlar.json İndir</button>
         <label>Profil:
           <select id="profileSelect" onchange="render()">
             <option value="Ben">Ben</option>
@@ -142,46 +145,25 @@
           <input type="checkbox" id="onlyLiked" onchange="render()" /> Yalnızca Beğenilenler
         </label>
       </div>
-      <div class="sub" id="jsonStatus" style="margin-top:8px;">Kaynak: ilanlar.json kontrol ediliyor...</div>
+      <div class="sub" id="sourceStatus" style="margin-top:8px;">Ana kaynak: Firebase Realtime Database (Over-Ankara-2027)</div>
     </section>
 
     <section id="listingsGrid" class="grid"></section>
 
     <section class="panel">
-      <h2>Yeni İlan Ekle</h2>
-      <form class="row" onsubmit="addListing(event)">
-        <input type="text" id="newTitle" placeholder="Site / İlan Başlığı" required />
-        <select id="newDistrict">
-          <option value="Yaşamkent">Yaşamkent</option>
-          <option value="Alacaatlı">Alacaatlı</option>
-          <option value="Dodurga">Dodurga</option>
-          <option value="Türkkonut">Türkkonut</option>
-          <option value="Çayyolu">Çayyolu</option>
-          <option value="Ümitköy">Ümitköy</option>
-          <option value="Gölbaşı">Gölbaşı</option>
-        </select>
-        <select id="newRooms">
-          <option value="3+1">3+1</option>
-          <option value="3.5+1">3.5+1</option>
-          <option value="4+1">4+1</option>
-        </select>
-        <input type="number" id="newM2" placeholder="Net m²" min="60" max="400" value="135" required />
-        <input type="number" id="newPrice" placeholder="Fiyat (TL)" min="1000000" step="50000" value="9850000" required />
-        <label><input type="checkbox" id="newAgency" checked /> Emlakçı Komisyonu (%2+KDV)</label>
-        <input type="url" id="newUrl" placeholder="https://..." />
-        <button type="submit">İlan Ekle</button>
+      <h2>Yeni İlan Ekle (Yalnızca Link)</h2>
+      <form class="row" onsubmit="addListingFromUrl(event)">
+        <input type="text" inputmode="url" id="newUrl" style="flex:1; min-width:260px;" placeholder="İlan linkini yapıştırın (https://..., http://... veya www....)" required />
+        <button type="submit">Linki Firebase'e Ekle</button>
       </form>
-      <div class="row" style="margin-top:8px;">
-        <input type="text" id="newNote" style="flex:1; min-width:260px;" placeholder="Not (telefon, TC, IBAN veya açık kapı no yazmayın)" oninput="checkSensitiveNote()" />
-      </div>
-      <div id="sensitiveWarning" class="alert-warn" style="display:none;">
-        Uyarı: Not alanında telefon, kimlik/kart/IBAN veya açık adres kalıbı algılandı. Kayıt/paylaşım sırasında bu alan otomatik maskelenir.
+      <div class="sub" id="addStatus" style="margin-top:8px;">
+        Sadece link girin; bağlantıdaki adres/semt/oda/fiyat ipuçlarından kayıt oluşturulup doğrudan Firebase odasına aktarılır.
       </div>
     </section>
   </main>
 
   <script>
-    const STORAGE_KEY = "overs_ev_ariyor_state_v3";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v6";
 
     const FB_CONFIG = {
       apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
@@ -226,8 +208,12 @@
       document.getElementById("syncBadge").textContent = text;
     }
 
-    function setJsonStatus(text) {
-      document.getElementById("jsonStatus").textContent = text;
+    function setSourceStatus(text) {
+      document.getElementById("sourceStatus").textContent = text;
+    }
+
+    function setAddStatus(text) {
+      document.getElementById("addStatus").textContent = text;
     }
 
     function saveLocalOnly() {
@@ -252,29 +238,72 @@
       pushToFirebase();
     }
 
+    function normalizeListingRecord(raw, idx = 0) {
+      const normalizedUrl = raw && raw.url ? (normalizeFlexibleUrl(raw.url) || String(raw.url).trim()) : "";
+      const fallback = normalizedUrl ? parseListingFromUrl(normalizedUrl) : {
+        id: "l_" + Date.now() + "_" + idx,
+        title: "İlan #" + (idx + 1),
+        district: "Yaşamkent",
+        rooms: "3+1",
+        netM2: 135,
+        price: 9850000,
+        priceHistory: [{ price: 9850000, label: "İlk Kayıt" }],
+        agencyFee: true,
+        url: "",
+        priority: "İnceleniyor",
+        note: "",
+        likes: { "Ben": false, "Eşim": false }
+      };
+
+      const price = Number(raw && raw.price) || fallback.price;
+      return {
+        id: sanitizeText(raw && raw.id) || fallback.id,
+        title: sanitizeText(raw && raw.title) || fallback.title,
+        district: sanitizeText(raw && raw.district) || fallback.district,
+        rooms: sanitizeText(raw && raw.rooms) || fallback.rooms,
+        netM2: Number(raw && raw.netM2) || fallback.netM2,
+        price,
+        priceHistory: Array.isArray(raw && raw.priceHistory) && raw.priceHistory.length
+          ? raw.priceHistory
+          : [{ price, label: "Kayıt" }],
+        agencyFee: typeof (raw && raw.agencyFee) === "boolean" ? raw.agencyFee : true,
+        url: normalizedUrl,
+        priority: sanitizeText(raw && raw.priority) || "İnceleniyor",
+        note: sanitizeText(raw && raw.note) || "",
+        likes: {
+          "Ben": Boolean(raw && raw.likes && raw.likes["Ben"]),
+          "Eşim": Boolean(raw && raw.likes && raw.likes["Eşim"])
+        }
+      };
+    }
+
     function mergeListingsFromJson(jsonListings, overwriteExisting = false) {
       if (!Array.isArray(jsonListings) || jsonListings.length === 0) return false;
+      const cleanedIncoming = jsonListings.map((item, idx) => normalizeListingRecord(item, idx));
       const existingMap = new Map(state.listings.map(item => [item.id, item]));
 
       if (overwriteExisting) {
-        const merged = jsonListings.map(item => {
+        const merged = cleanedIncoming.map(item => {
           const prev = existingMap.get(item.id);
           return prev
             ? {
                 ...item,
-                likes: prev.likes || item.likes || { "Ben": false, "Eşim": false },
+                likes: {
+                  "Ben": Boolean((prev.likes && prev.likes["Ben"]) || (item.likes && item.likes["Ben"])),
+                  "Eşim": Boolean((prev.likes && prev.likes["Eşim"]) || (item.likes && item.likes["Eşim"]))
+                },
                 priority: prev.priority || item.priority || "İnceleniyor"
               }
             : item;
         });
-        const jsonIds = new Set(jsonListings.map(x => x.id));
-        const customOnes = state.listings.filter(x => !jsonIds.has(x.id));
+        const incomingIds = new Set(cleanedIncoming.map(x => x.id));
+        const customOnes = state.listings.filter(x => !incomingIds.has(x.id));
         state.listings = [...customOnes, ...merged];
         return true;
       }
 
       let added = false;
-      jsonListings.forEach(item => {
+      cleanedIncoming.forEach(item => {
         if (!existingMap.has(item.id)) {
           state.listings.push(item);
           added = true;
@@ -283,24 +312,68 @@
       return added;
     }
 
-    async function syncFromJsonFile(forceOverwrite = false) {
+    function triggerJsonUpload() {
+      const input = document.getElementById("jsonFileInput");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    }
+
+    async function handleJsonFileUpload(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
       try {
-        const res = await fetch("./ilanlar.json?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) {
-          setJsonStatus("Kaynak: ilanlar.json bulunamadı (HTTP " + res.status + ")");
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data) ? data : (Array.isArray(data.listings) ? data.listings : []);
+        if (!list.length) {
+          setAddStatus("JSON dosyasında geçerli bir 'listings' dizisi bulunamadı.");
           return;
         }
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : (Array.isArray(data.listings) ? data.listings : []);
-        const changed = mergeListingsFromJson(list, forceOverwrite);
-        setJsonStatus("Kaynak: ilanlar.json (" + list.length + " kayıt yüklendi)");
-        if (changed) {
-          saveState();
-          render();
-        }
+        mergeListingsFromJson(list, true);
+        saveState();
+        render();
+        setSourceStatus(`Ana kaynak: Firebase (${state.room}) · Son yüklenen JSON: ${file.name} (${list.length} kayıt)`);
+        setAddStatus(`${file.name} yüklendi ve doğrudan Firebase (${state.room}) odasına yazıldı.`);
       } catch {
-        setJsonStatus("Kaynak: ilanlar.json okunamadı (Yerel/Firebase verisi aktif)");
+        setAddStatus("JSON dosyası okunamadı. Lütfen geçerli bir .json dosyası seçin.");
       }
+    }
+
+    function buildJsonPayload() {
+      return JSON.stringify({
+        room: state.room,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        listings: state.listings
+      }, null, 2);
+    }
+
+    function copyJsonOutput() {
+      const payload = buildJsonPayload();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(payload).then(() => {
+          setAddStatus("Firebase'deki güncel ilanlar JSON olarak panoya kopyalandı.");
+        }).catch(() => {
+          prompt("ilanlar.json içeriği:", payload);
+        });
+      } else {
+        prompt("ilanlar.json içeriği:", payload);
+      }
+    }
+
+    function downloadJsonOutput() {
+      const payload = buildJsonPayload();
+      const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ilanlar.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setAddStatus("Firebase'deki güncel ilanlar ilanlar.json olarak indirildi.");
     }
 
     function connectFirebaseRoom() {
@@ -321,23 +394,25 @@
         setSyncStatus("Firebase: Bağlanıyor...");
 
         const startListener = () => {
-          fbRoomRef.on("value", async (snap) => {
+          fbRoomRef.on("value", (snap) => {
             const val = snap.val();
-            if (val && Array.isArray(val.listings) && val.listings.length > 0) {
+            if (val && Array.isArray(val.listings)) {
               isRemoteUpdating = true;
               state.listings = val.listings;
               saveLocalOnly();
               render();
               isRemoteUpdating = false;
               setSyncStatus("Firebase: Canlı");
-              await syncFromJsonFile(false);
-            } else {
-              await syncFromJsonFile(true);
+              setSourceStatus(`Ana kaynak: Firebase (${state.room}) · ${state.listings.length} kayıt senkron`);
+            } else if (state.listings.length > 0) {
               pushToFirebase();
+            } else {
+              setSyncStatus("Firebase: Canlı");
+              setSourceStatus(`Ana kaynak: Firebase (${state.room}) · Boş oda (link veya JSON yükleyin)`);
             }
-          }, async () => {
+          }, () => {
             setSyncStatus("Firebase: Yerel Mod");
-            await syncFromJsonFile(false);
+            setSourceStatus("Ana kaynak: Yerel tarayıcı verisi (Firebase bağlantısı bekleniyor)");
           });
         };
 
@@ -350,7 +425,6 @@
         }
       } catch {
         setSyncStatus("Firebase: Yerel Mod");
-        syncFromJsonFile(false);
       }
     }
 
@@ -363,13 +437,91 @@
         .trim();
     }
 
-    function hasSensitivePattern(val) {
-      return /(\b0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}\b|\b\d{11}\b|\bTR\d{2}[\sA-Z0-9]{16,}\b|\b(kapı\s*no|daire\s*no)\s*[:.]?\s*\d+\b)/i.test(val || "");
+    function normalizeFlexibleUrl(rawInput) {
+      let cleaned = String(rawInput || "").trim().replace(/\s+/g, "");
+      if (!cleaned) return null;
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleaned)) {
+        cleaned = "https://" + cleaned.replace(/^\/+/, "");
+      }
+      const parsed = new URL(cleaned);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return null;
+      }
+      if (!parsed.hostname || !parsed.hostname.includes(".")) {
+        return null;
+      }
+      return parsed.href;
     }
 
-    function checkSensitiveNote() {
-      const noteVal = document.getElementById("newNote").value;
-      document.getElementById("sensitiveWarning").style.display = hasSensitivePattern(noteVal) ? "block" : "none";
+    function parseListingFromUrl(rawUrl) {
+      const parsed = new URL(rawUrl);
+      const fullText = decodeURIComponent((parsed.pathname + " " + parsed.search).replace(/[-_+]/g, " ")).toLowerCase();
+
+      const districtMap = [
+        { key: "yasamkent", label: "Yaşamkent" },
+        { key: "alacaatli", label: "Alacaatlı" },
+        { key: "dodurga", label: "Dodurga" },
+        { key: "turkkonut", label: "Türkkonut" },
+        { key: "cayyolu", label: "Çayyolu" },
+        { key: "umitkoy", label: "Ümitköy" },
+        { key: "golbasi", label: "Gölbaşı" }
+      ];
+      const matchedDistrict = districtMap.find(d => fullText.includes(d.key));
+      const district = matchedDistrict ? matchedDistrict.label : "Yaşamkent";
+
+      let rooms = "3+1";
+      if (fullText.includes("4+1") || fullText.includes("4 1")) rooms = "4+1";
+      else if (fullText.includes("3.5+1") || fullText.includes("3,5+1") || fullText.includes("3.5 1")) rooms = "3.5+1";
+
+      let price = 9850000;
+      const priceParam = parsed.searchParams.get("price_max") || parsed.searchParams.get("maxPrice") || parsed.searchParams.get("price");
+      const numericParam = priceParam ? Number(String(priceParam).replace(/[^\d]/g, "")) : 0;
+      if (numericParam >= 1000000 && numericParam <= 50000000) {
+        price = numericParam;
+      }
+
+      const hostName = parsed.hostname.replace(/^www\./, "");
+      const slugParts = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .slice(-1)[0] || hostName;
+      const cleanSlug = sanitizeText(slugParts.replace(/[-_]+/g, " ")) || hostName;
+      const title = `${district} — ${cleanSlug}`;
+
+      return {
+        id: "l_" + Date.now(),
+        title,
+        district,
+        rooms,
+        netM2: rooms === "4+1" ? 165 : (rooms === "3.5+1" ? 150 : 135),
+        price,
+        priceHistory: [{ price, label: "Link Kaydı" }],
+        agencyFee: true,
+        url: parsed.href,
+        priority: "İnceleniyor",
+        note: "Linkten eklendi (" + hostName + ").",
+        likes: { "Ben": false, "Eşim": false }
+      };
+    }
+
+    function addListingFromUrl(e) {
+      e.preventDefault();
+      const rawUrl = document.getElementById("newUrl").value.trim();
+      try {
+        const normalizedUrl = normalizeFlexibleUrl(rawUrl);
+        if (!normalizedUrl) {
+          setAddStatus("Geçerli bir bağlantı veya site adresi girin.");
+          return;
+        }
+        const item = parseListingFromUrl(normalizedUrl);
+        state.listings.unshift(item);
+        e.target.reset();
+        saveState();
+        render();
+        setAddStatus(`Eklendi ve Firebase'e yazıldı: ${item.title}`);
+      } catch {
+        setAddStatus("Geçerli bir bağlantı adresi girin.");
+      }
     }
 
     function applyRoom() {
@@ -403,40 +555,6 @@
 
     function formatTL(n) {
       return new Intl.NumberFormat("tr-TR").format(Math.round(n)) + " TL";
-    }
-
-    function addListing(e) {
-      e.preventDefault();
-      const title = sanitizeText(document.getElementById("newTitle").value);
-      const district = document.getElementById("newDistrict").value;
-      const rooms = document.getElementById("newRooms").value;
-      const netM2 = Number(document.getElementById("newM2").value) || 130;
-      const price = Number(document.getElementById("newPrice").value) || 9500000;
-      const agencyFee = document.getElementById("newAgency").checked;
-      const url = document.getElementById("newUrl").value.trim();
-      const note = sanitizeText(document.getElementById("newNote").value);
-
-      state.listings.unshift({
-        id: "l_" + Date.now(),
-        title,
-        district,
-        rooms,
-        netM2,
-        price,
-        priceHistory: [{ price, label: "İlk Kayıt" }],
-        agencyFee,
-        url,
-        priority: "İnceleniyor",
-        note,
-        likes: { "Ben": false, "Eşim": false }
-      });
-
-      e.target.reset();
-      document.getElementById("newM2").value = 135;
-      document.getElementById("newPrice").value = 9850000;
-      document.getElementById("sensitiveWarning").style.display = "none";
-      saveState();
-      render();
     }
 
     function toggleLike(id) {
@@ -506,6 +624,8 @@
             </div>
             <div class="price">${formatTL(item.price)}</div>
           </div>
+
+          ${item.url ? `<div class="link-line">${escapeHtml(item.url)}</div>` : ""}
 
           <div class="pill-row">
             <span class="pill ${comp.cls}">${escapeHtml(comp.text)}</span>
