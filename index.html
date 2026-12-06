@@ -39,12 +39,28 @@
       background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
       padding: 6px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
     }
+    .tabs {
+      display: flex; gap: 8px; margin: 16px 0 12px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 18px; border-radius: 10px; font-weight: 700;
+    }
+    .tab-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
     .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; margin: 16px 0; box-shadow: 0 2px 8px rgba(15, 35, 55, 0.04);
+      padding: 16px; margin: 14px 0; box-shadow: 0 2px 8px rgba(15, 35, 55, 0.04);
     }
     .panel h2 { margin: 0 0 10px; font-size: 1.08rem; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .meta-line {
+      margin-top: 8px; display: flex; flex-wrap: wrap; gap: 14px;
+      font-size: 0.85rem; color: var(--muted);
+    }
     input, select, textarea, button {
       font: inherit; border-radius: 9px; border: 1px solid var(--border); padding: 9px 12px;
     }
@@ -55,7 +71,7 @@
     button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
     button.like-btn { background: #fff0f3; color: #be123c; border: 1px solid #fecdd3; }
     button.like-btn.liked { background: #e11d48; color: #fff; border-color: #e11d48; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin: 16px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin: 14px 0; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 15px; display: flex; flex-direction: column; gap: 10px;
@@ -103,67 +119,111 @@
   </header>
 
   <main class="wrap">
-    <section class="panel">
-      <h2>Aile Odası, Profil ve Filtreler</h2>
-      <div class="row">
-        <label>Oda Kodu:
-          <input type="text" id="roomInput" value="Over-Ankara-2027" />
-        </label>
-        <button type="button" class="secondary" onclick="applyRoom()">Odayı Bağla</button>
-        <button type="button" class="secondary" onclick="triggerJsonUpload()">JSON Dosyası Yükle</button>
-        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonFileUpload(event)" />
-        <button type="button" class="secondary" onclick="copyJsonOutput()">ilanlar.json Kopyala</button>
-        <button type="button" class="secondary" onclick="downloadJsonOutput()">ilanlar.json İndir</button>
-        <label>Profil:
-          <select id="profileSelect" onchange="render()">
-            <option value="Ben">Ben</option>
-            <option value="Eşim">Eşim</option>
-          </select>
-        </label>
-        <label>Semt:
-          <select id="districtFilter" onchange="render()">
-            <option value="ALL">Tümü</option>
-            <option value="Yaşamkent">Yaşamkent</option>
-            <option value="Alacaatlı">Alacaatlı</option>
-            <option value="Dodurga">Dodurga</option>
-            <option value="Türkkonut">Türkkonut</option>
-            <option value="Çayyolu">Çayyolu</option>
-            <option value="Ümitköy">Ümitköy</option>
-            <option value="Gölbaşı">Gölbaşı</option>
-          </select>
-        </label>
-        <label>Öncelik:
-          <select id="priorityFilter" onchange="render()">
-            <option value="ALL">Tümü</option>
-            <option value="Gezilecek">1. Öncelik: Gezilecek</option>
-            <option value="Yedek">2. Öncelik: Yedek Liste</option>
-            <option value="İnceleniyor">İnceleniyor</option>
-            <option value="Elendi">Elendi</option>
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" id="onlyLiked" onchange="render()" /> Yalnızca Beğenilenler
-        </label>
-      </div>
-      <div class="sub" id="sourceStatus" style="margin-top:8px;">Ana kaynak: Firebase Realtime Database (Over-Ankara-2027)</div>
-    </section>
+    <nav class="tabs" aria-label="Ana Bölümler">
+      <button type="button" class="tab-btn active" id="tabBtnListings" onclick="switchTab('listings')">
+        İlanlar
+      </button>
+      <button type="button" class="tab-btn" id="tabBtnActions" onclick="switchTab('actions')">
+        İşlemler
+      </button>
+      <button type="button" class="tab-btn" id="tabBtnAbout" onclick="switchTab('about')">
+        Hakkında
+      </button>
+    </nav>
 
-    <section id="listingsGrid" class="grid"></section>
+    <div class="tab-panel active" id="tabListings">
+      <section class="panel">
+        <h2>Profil ve İlan Filtreleri</h2>
+        <div class="row">
+          <label>Profil:
+            <select id="profileSelect" onchange="render()">
+              <option value="Ben">Ben</option>
+              <option value="Eşim">Eşim</option>
+            </select>
+          </label>
+          <label>Semt:
+            <select id="districtFilter" onchange="render()">
+              <option value="ALL">Tümü</option>
+              <option value="Yaşamkent">Yaşamkent</option>
+              <option value="Alacaatlı">Alacaatlı</option>
+              <option value="Dodurga">Dodurga</option>
+              <option value="Türkkonut">Türkkonut</option>
+              <option value="Çayyolu">Çayyolu</option>
+              <option value="Ümitköy">Ümitköy</option>
+              <option value="Gölbaşı">Gölbaşı</option>
+            </select>
+          </label>
+          <label>Öncelik:
+            <select id="priorityFilter" onchange="render()">
+              <option value="ALL">Tümü</option>
+              <option value="Gezilecek">1. Öncelik: Gezilecek</option>
+              <option value="Yedek">2. Öncelik: Yedek Liste</option>
+              <option value="İnceleniyor">İnceleniyor</option>
+              <option value="Elendi">Elendi</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" id="onlyLiked" onchange="render()" /> Yalnızca Beğenilenler
+          </label>
+        </div>
+        <div class="meta-line">
+          <span id="listingsUpdatedAt">İlanlar Son Güncelleme: Bekleniyor...</span>
+          <span id="sourceStatus">Kaynak: Firebase Realtime Database (Over-Ankara-2027)</span>
+        </div>
+      </section>
 
-    <section class="panel">
-      <h2>Yeni İlan Ekle (Yalnızca Link)</h2>
-      <form class="row" onsubmit="addListingFromUrl(event)">
-        <input type="text" inputmode="url" id="newUrl" style="flex:1; min-width:260px;" placeholder="İlan linkini yapıştırın (https://..., http://... veya www....)" required />
-        <button type="submit">Linki Firebase'e Ekle</button>
-      </form>
-      <div class="sub" id="addStatus" style="margin-top:8px;">
-        Sadece link girin; bağlantıdaki adres/semt/oda/fiyat ipuçlarından kayıt oluşturulup doğrudan Firebase odasına aktarılır.
-      </div>
-    </section>
+      <section id="listingsGrid" class="grid"></section>
+    </div>
+
+    <div class="tab-panel" id="tabActions">
+      <section class="panel">
+        <h2>Yeni İlan Ekle (Yalnızca Link)</h2>
+        <form class="row" onsubmit="addListingFromUrl(event)">
+          <input type="text" inputmode="url" id="newUrl" style="flex:1; min-width:260px;" placeholder="İlan linkini yapıştırın (https://..., http://... veya www....)" required />
+          <button type="submit">Linki Firebase'e Ekle</button>
+        </form>
+        <div class="sub" id="addStatus" style="margin-top:8px;">
+          Sadece link girin; bağlantıdaki adres/semt/oda/fiyat ipuçlarından kayıt oluşturulup doğrudan Firebase odasına aktarılır.
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Oda ve JSON Aktarım İşlemleri</h2>
+        <div class="row">
+          <label>Oda Kodu:
+            <input type="text" id="roomInput" value="Over-Ankara-2027" />
+          </label>
+          <button type="button" class="secondary" onclick="applyRoom()">Odayı Bağla</button>
+          <button type="button" class="secondary" onclick="triggerJsonUpload()">JSON Dosyası Yükle</button>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonFileUpload(event)" />
+          <button type="button" class="secondary" onclick="copyJsonOutput()">ilanlar.json Kopyala</button>
+          <button type="button" class="secondary" onclick="downloadJsonOutput()">ilanlar.json İndir</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-panel" id="tabAbout">
+      <section class="panel">
+        <h2>Hakkında &amp; Sürüm Bilgisi</h2>
+        <p class="sub">
+          <strong>Uygulama:</strong> Overs Ev Arıyor — Ankara Batı Koridoru &amp; Gölbaşı (10M TL Baz / 12–13M TL Esnek Bant)
+        </p>
+        <div class="meta-line">
+          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.2</span>
+          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 18:52 +03:00</span>
+        </div>
+        <div class="meta-line">
+          <span id="aboutListingsUpdated">İlanlar Son Güncelleme: Bekleniyor...</span>
+          <span>Veritabanı: Firebase Realtime Database (evarama) · Oda: Over-Ankara-2027</span>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
-    const STORAGE_KEY = "overs_ev_ariyor_state_v6";
+    const APP_VERSION = "v2026.12.06.2";
+    const APP_TIMESTAMP = "2026-12-06 18:52 +03:00";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v8";
 
     const FB_CONFIG = {
       apiKey: "AIzaSyCAeLtn73vcrt967yuMj03VvOwB8qjyRBE",
@@ -174,6 +234,38 @@
     let fbDb = null;
     let fbRoomRef = null;
     let isRemoteUpdating = false;
+
+    function switchTab(tabName) {
+      const isListings = tabName === "listings";
+      const isActions = tabName === "actions";
+      const isAbout = tabName === "about";
+
+      document.getElementById("tabListings").classList.toggle("active", isListings);
+      document.getElementById("tabActions").classList.toggle("active", isActions);
+      document.getElementById("tabAbout").classList.toggle("active", isAbout);
+
+      document.getElementById("tabBtnListings").classList.toggle("active", isListings);
+      document.getElementById("tabBtnActions").classList.toggle("active", isActions);
+      document.getElementById("tabBtnAbout").classList.toggle("active", isAbout);
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return "Henüz kayıt yok";
+      const d = typeof ts === "number" ? new Date(ts) : new Date(String(ts));
+      if (Number.isNaN(d.getTime())) return String(ts);
+      return new Intl.DateTimeFormat("tr-TR", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Europe/Istanbul"
+      }).format(d);
+    }
+
+    function updateListingsTimestampDisplay() {
+      const formatted = formatTimestamp(state.listingsUpdatedAt);
+      const text = "İlanlar Son Güncelleme: " + formatted;
+      document.getElementById("listingsUpdatedAt").textContent = text;
+      document.getElementById("aboutListingsUpdated").textContent = text;
+    }
 
     function getInitialRoomFromQuery() {
       try {
@@ -190,15 +282,16 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          return { room: queryRoom || "Over-Ankara-2027", listings: [] };
+          return { room: queryRoom || "Over-Ankara-2027", listings: [], listingsUpdatedAt: null };
         }
         const parsed = JSON.parse(raw);
         return {
           room: queryRoom || sanitizeText(parsed.room || "Over-Ankara-2027") || "Over-Ankara-2027",
-          listings: Array.isArray(parsed.listings) ? parsed.listings : []
+          listings: Array.isArray(parsed.listings) ? parsed.listings : [],
+          listingsUpdatedAt: parsed.listingsUpdatedAt || null
         };
       } catch {
-        return { room: queryRoom || "Over-Ankara-2027", listings: [] };
+        return { room: queryRoom || "Over-Ankara-2027", listings: [], listingsUpdatedAt: null };
       }
     }
 
@@ -219,12 +312,16 @@
     function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       document.getElementById("roomBadge").textContent = "Oda: " + state.room;
+      updateListingsTimestampDisplay();
     }
 
-    function pushToFirebase() {
+    function pushToFirebase(explicitUpdatedAt = null) {
       if (!fbRoomRef || isRemoteUpdating) return;
+      const stamp = explicitUpdatedAt || state.listingsUpdatedAt || Date.now();
+      state.listingsUpdatedAt = stamp;
+      saveLocalOnly();
       fbRoomRef.set({
-        updatedAt: Date.now(),
+        updatedAt: stamp,
         listings: state.listings
       }).then(() => {
         setSyncStatus("Firebase: Senkron");
@@ -233,9 +330,12 @@
       });
     }
 
-    function saveState() {
+    function saveState(touchTimestamp = true) {
+      if (touchTimestamp) {
+        state.listingsUpdatedAt = Date.now();
+      }
       saveLocalOnly();
-      pushToFirebase();
+      pushToFirebase(state.listingsUpdatedAt);
     }
 
     function normalizeListingRecord(raw, idx = 0) {
@@ -331,10 +431,12 @@
           setAddStatus("JSON dosyasında geçerli bir 'listings' dizisi bulunamadı.");
           return;
         }
+        const jsonStamp = (!Array.isArray(data) && data.updatedAt) ? data.updatedAt : Date.now();
         mergeListingsFromJson(list, true);
-        saveState();
+        state.listingsUpdatedAt = jsonStamp;
+        saveState(false);
         render();
-        setSourceStatus(`Ana kaynak: Firebase (${state.room}) · Son yüklenen JSON: ${file.name} (${list.length} kayıt)`);
+        setSourceStatus(`Kaynak: Firebase (${state.room}) · ${file.name} (${list.length} kayıt)`);
         setAddStatus(`${file.name} yüklendi ve doğrudan Firebase (${state.room}) odasına yazıldı.`);
       } catch {
         setAddStatus("JSON dosyası okunamadı. Lütfen geçerli bir .json dosyası seçin.");
@@ -344,7 +446,7 @@
     function buildJsonPayload() {
       return JSON.stringify({
         room: state.room,
-        updatedAt: new Date().toISOString().slice(0, 10),
+        updatedAt: new Date(state.listingsUpdatedAt || Date.now()).toISOString(),
         listings: state.listings
       }, null, 2);
     }
@@ -399,20 +501,23 @@
             if (val && Array.isArray(val.listings)) {
               isRemoteUpdating = true;
               state.listings = val.listings;
+              if (val.updatedAt) {
+                state.listingsUpdatedAt = val.updatedAt;
+              }
               saveLocalOnly();
               render();
               isRemoteUpdating = false;
               setSyncStatus("Firebase: Canlı");
-              setSourceStatus(`Ana kaynak: Firebase (${state.room}) · ${state.listings.length} kayıt senkron`);
+              setSourceStatus(`Kaynak: Firebase (${state.room}) · ${state.listings.length} kayıt senkron`);
             } else if (state.listings.length > 0) {
               pushToFirebase();
             } else {
               setSyncStatus("Firebase: Canlı");
-              setSourceStatus(`Ana kaynak: Firebase (${state.room}) · Boş oda (link veya JSON yükleyin)`);
+              setSourceStatus(`Kaynak: Firebase (${state.room}) · Boş oda`);
             }
           }, () => {
             setSyncStatus("Firebase: Yerel Mod");
-            setSourceStatus("Ana kaynak: Yerel tarayıcı verisi (Firebase bağlantısı bekleniyor)");
+            setSourceStatus("Kaynak: Yerel tarayıcı verisi");
           });
         };
 
@@ -516,7 +621,7 @@
         const item = parseListingFromUrl(normalizedUrl);
         state.listings.unshift(item);
         e.target.reset();
-        saveState();
+        saveState(true);
         render();
         setAddStatus(`Eklendi ve Firebase'e yazıldı: ${item.title}`);
       } catch {
@@ -563,7 +668,7 @@
       if (!item) return;
       item.likes = item.likes || { "Ben": false, "Eşim": false };
       item.likes[profile] = !item.likes[profile];
-      saveState();
+      saveState(true);
       render();
     }
 
@@ -571,7 +676,7 @@
       const item = state.listings.find(x => x.id === id);
       if (!item) return;
       item.priority = priority;
-      saveState();
+      saveState(true);
       render();
     }
 
@@ -585,7 +690,7 @@
       item.priceHistory = item.priceHistory || [{ price: item.price, label: "Önceki" }];
       item.priceHistory.push({ price: nextPrice, label: "Güncelleme" });
       item.price = nextPrice;
-      saveState();
+      saveState(true);
       render();
     }
 
@@ -673,6 +778,8 @@
     }
 
     document.getElementById("roomInput").value = state.room;
+    document.getElementById("appVersionInfo").textContent = "index.html Versiyon: " + APP_VERSION;
+    document.getElementById("appBuildTimestamp").textContent = "index.html Zaman Damgası: " + APP_TIMESTAMP;
     saveLocalOnly();
     render();
     connectFirebaseRoom();
