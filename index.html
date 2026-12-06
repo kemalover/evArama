@@ -97,9 +97,14 @@
     .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .price { font-size: 1.22rem; font-weight: 700; color: var(--accent); }
     .sub { color: var(--muted); font-size: 0.86rem; }
-    .link-line {
+    a.link-line {
+      display: block; text-decoration: none;
       font-size: 0.8rem; word-break: break-all; color: var(--accent);
-      background: var(--soft); padding: 6px 8px; border-radius: 8px;
+      background: var(--soft); padding: 7px 9px; border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    a.link-line:hover {
+      text-decoration: underline; background: #e2ebf5;
     }
     .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .pill {
@@ -268,8 +273,8 @@
         </div>
         <div class="meta-line">
           <span id="authUserInfo">Google Oturumu: Kontrol ediliyor...</span>
-          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.8</span>
-          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 21:05 +03:00</span>
+          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.9</span>
+          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 21:11 +03:00</span>
           <span id="actionsListingsUpdated">İlanlar Son Güncelleme: Bekleniyor...</span>
         </div>
       </section>
@@ -286,9 +291,9 @@
   </main>
 
   <script>
-    const APP_VERSION = "v2026.12.06.8";
-    const APP_TIMESTAMP = "2026-12-06 21:05 +03:00";
-    const STORAGE_KEY = "overs_ev_ariyor_state_v14";
+    const APP_VERSION = "v2026.12.06.9";
+    const APP_TIMESTAMP = "2026-12-06 21:11 +03:00";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v15";
 
     const DEFAULT_CRITERIA = {
       districts: ["Çayyolu", "Ümitköy", "Yaşamkent", "Alacaatlı", "Dodurga", "Türkkonut", "Gölbaşı"],
@@ -677,7 +682,10 @@
       }
 
       const hostName = parsed.hostname.replace(/^www\./, "");
-      const slugParts = parsed.pathname.split("/").filter(Boolean).slice(-1)[0] || hostName;
+      const slugParts = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .slice(-1)[0] || hostName;
       const cleanSlug = sanitizeText(slugParts.replace(/[-_]+/g, " ")) || hostName;
       const title = `${district} — ${cleanSlug}`;
 
@@ -1105,6 +1113,13 @@
       render();
     }
 
+    function logLinkClick(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (item) {
+        appendLog(`Bağlantı açıldı: ${item.title}`);
+      }
+    }
+
     function calcTurnkey(item) {
       const c = state.criteria;
       const deedFee = Math.round(item.price * c.deedRate);
@@ -1201,6 +1216,7 @@
         const firstPrice = item.priceHistory && item.priceHistory.length > 1 ? item.priceHistory[0].price : null;
         const priceDiff = firstPrice !== null ? item.price - firstPrice : 0;
         const overBudget = item.price > state.criteria.maxBudget;
+        const safeUrl = normalizeFlexibleUrl(item.url);
 
         const card = document.createElement("article");
         card.className = "card";
@@ -1213,7 +1229,9 @@
             <div class="price">${formatTL(item.price)}</div>
           </div>
 
-          ${item.url ? `<div class="link-line">${escapeHtml(item.url)}</div>` : ""}
+          ${safeUrl
+            ? `<a class="link-line" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" onclick="logLinkClick('${item.id}')">${escapeHtml(safeUrl)}</a>`
+            : (item.url ? `<div class="sub">${escapeHtml(item.url)}</div>` : "")}
 
           <div class="pill-row">
             <span class="pill ${comp.cls}">${escapeHtml(comp.text)}</span>
