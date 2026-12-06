@@ -77,6 +77,7 @@
       cursor: pointer; background: var(--accent); color: #fff; border: none; font-weight: 600;
     }
     button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
     button.like-btn { background: #fff0f3; color: #be123c; border: 1px solid #fecdd3; }
     button.like-btn.liked { background: #e11d48; color: #fff; border-color: #e11d48; }
     .log-list {
@@ -241,16 +242,16 @@
           <button type="submit">Linki Firebase'e Ekle</button>
         </form>
         <div class="sub" id="addStatus" style="margin-top:8px;">
-          Sadece link girin; parametrelerdeki semt/oda/fiyat/m² kurallarına göre kayıt oluşturulup doğrudan Firebase odasına aktarılır.
+          Sadece gerçek ilan linkini girin; kayıt oluşturulup doğrudan Firebase odasına aktarılır.
         </div>
       </section>
 
       <section class="panel">
         <h2>Metin veya JSON Yapıştır &amp; Firebase'e Kaydet</h2>
         <p class="sub">
-          Sohbetteki <strong>JSON çıktısını</strong> veya <strong>madde madde ilan metinlerini / linklerini</strong> doğrudan aşağıdaki kutuya yapıştırın; sistem otomatik ayrıştırıp <strong>Firebase (Over-Ankara-2027)</strong> odasına kaydeder.
+          Yapıştırılan <strong>JSON çıktısı</strong> mevcut ilan listesinin doğrudan üzerine yazılarak <strong>Firebase (Over-Ankara-2027)</strong> odasına kaydedilir; düz metin/link yapıştırıldığında ise mevcut listeye eklenir.
         </p>
-        <textarea id="pasteInput" placeholder='Örn: {"room":"Over-Ankara-2027","criteria":{...},"listings":[...]} veya alt alta ilan metinleri / linkleri yapıştırın...'></textarea>
+        <textarea id="pasteInput" placeholder='Örn: {"room":"Over-Ankara-2027","criteria":{...},"listings":[]} veya gerçek ilan linkleri yapıştırın...'></textarea>
         <div class="row" style="margin-top:10px;">
           <button type="button" onclick="parseAndSavePastedContent()">Ayrıştır ve Firebase'e Kaydet</button>
           <button type="button" class="secondary" onclick="clearPasteBox()">Temizle</button>
@@ -270,11 +271,12 @@
           <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleJsonFileUpload(event)" />
           <button type="button" class="secondary" onclick="copyJsonOutput()">ilanlar.json Kopyala</button>
           <button type="button" class="secondary" onclick="downloadJsonOutput()">ilanlar.json İndir</button>
+          <button type="button" class="danger" onclick="clearAllListings()">Listeyi Sıfırla</button>
         </div>
         <div class="meta-line">
           <span id="authUserInfo">Google Oturumu: Kontrol ediliyor...</span>
-          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.9</span>
-          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 21:11 +03:00</span>
+          <span id="appVersionInfo">index.html Versiyon: v2026.12.06.10</span>
+          <span id="appBuildTimestamp">index.html Zaman Damgası: 2026-12-06 21:25 +03:00</span>
           <span id="actionsListingsUpdated">İlanlar Son Güncelleme: Bekleniyor...</span>
         </div>
       </section>
@@ -291,9 +293,9 @@
   </main>
 
   <script>
-    const APP_VERSION = "v2026.12.06.9";
-    const APP_TIMESTAMP = "2026-12-06 21:11 +03:00";
-    const STORAGE_KEY = "overs_ev_ariyor_state_v15";
+    const APP_VERSION = "v2026.12.06.10";
+    const APP_TIMESTAMP = "2026-12-06 21:25 +03:00";
+    const STORAGE_KEY = "overs_ev_ariyor_state_v16";
 
     const DEFAULT_CRITERIA = {
       districts: ["Çayyolu", "Ümitköy", "Yaşamkent", "Alacaatlı", "Dodurga", "Türkkonut", "Gölbaşı"],
@@ -510,6 +512,19 @@
       render();
     }
 
+    function clearAllListings() {
+      if (!confirm("Odadaki tüm ilan kayıtları silinecek ve Firebase listesi sıfırlanacak. Emin misiniz?")) {
+        return;
+      }
+      state.listings = [];
+      saveState(true, () => {
+        setAddStatus("İşlem başarılı. (Tüm ilan kayıtları temizlendi ve Firebase'e kaydedildi)");
+        appendLog("Tüm ilan kayıtları sıfırlandı ve Firebase güncellendi.");
+      });
+      render();
+      setAddStatus("İşlem başarılı. (Tüm ilan kayıtları temizlendi ve Firebase'e kaydedildi)");
+    }
+
     function renderActionLogs() {
       const listEl = document.getElementById("actionLogList");
       if (!listEl) return;
@@ -682,10 +697,7 @@
       }
 
       const hostName = parsed.hostname.replace(/^www\./, "");
-      const slugParts = parsed.pathname
-        .split("/")
-        .filter(Boolean)
-        .slice(-1)[0] || hostName;
+      const slugParts = parsed.pathname.split("/").filter(Boolean).slice(-1)[0] || hostName;
       const cleanSlug = sanitizeText(slugParts.replace(/[-_]+/g, " ")) || hostName;
       const title = `${district} — ${cleanSlug}`;
 
@@ -744,39 +756,21 @@
       };
     }
 
-    function mergeListingsFromJson(jsonListings, overwriteExisting = false) {
-      if (!Array.isArray(jsonListings) || jsonListings.length === 0) return false;
-      const cleanedIncoming = jsonListings.map((item, idx) => normalizeListingRecord(item, idx));
+    function replaceListingsFromJson(jsonListings) {
       const existingMap = new Map(state.listings.map(item => [item.id, item]));
-
-      if (overwriteExisting) {
-        const merged = cleanedIncoming.map(item => {
-          const prev = existingMap.get(item.id);
-          return prev
-            ? {
-                ...item,
-                likes: {
-                  "Ben": Boolean((prev.likes && prev.likes["Ben"]) || (item.likes && item.likes["Ben"])),
-                  "Eşim": Boolean((prev.likes && prev.likes["Eşim"]) || (item.likes && item.likes["Eşim"]))
-                },
-                priority: prev.priority || item.priority || "İnceleniyor"
-              }
-            : item;
-        });
-        const incomingIds = new Set(cleanedIncoming.map(x => x.id));
-        const customOnes = state.listings.filter(x => !incomingIds.has(x.id));
-        state.listings = [...customOnes, ...merged];
-        return true;
-      }
-
-      let added = false;
-      cleanedIncoming.forEach(item => {
-        if (!existingMap.has(item.id)) {
-          state.listings.push(item);
-          added = true;
-        }
+      state.listings = (Array.isArray(jsonListings) ? jsonListings : []).map((raw, idx) => {
+        const item = normalizeListingRecord(raw, idx);
+        const prev = existingMap.get(item.id);
+        if (!prev) return item;
+        return {
+          ...item,
+          likes: {
+            "Ben": Boolean((prev.likes && prev.likes["Ben"]) || (item.likes && item.likes["Ben"])),
+            "Eşim": Boolean((prev.likes && prev.likes["Eşim"]) || (item.likes && item.likes["Eşim"]))
+          },
+          priority: prev.priority || item.priority || "İnceleniyor"
+        };
       });
-      return added;
     }
 
     function parseFreeTextListings(rawText) {
@@ -834,27 +828,26 @@
 
       try {
         const parsedJson = JSON.parse(stripped);
-        const list = Array.isArray(parsedJson)
-          ? parsedJson
-          : (Array.isArray(parsedJson.listings) ? parsedJson.listings : []);
-        if (!list.length) {
-          setPasteStatus("JSON yapıştırıldı ancak içinde 'listings' listesi bulunamadı.");
+        const hasListingsField = Array.isArray(parsedJson) || (parsedJson && typeof parsedJson === "object" && Array.isArray(parsedJson.listings));
+        if (!hasListingsField) {
+          setPasteStatus("JSON yapıştırıldı ancak içinde 'listings' dizisi bulunamadı.");
           appendLog("JSON ayrıştırma başarısız: 'listings' dizisi bulunamadı.");
           return;
         }
+        const list = Array.isArray(parsedJson) ? parsedJson : parsedJson.listings;
         if (!Array.isArray(parsedJson) && parsedJson.criteria) {
           state.criteria = normalizeCriteria({ ...state.criteria, ...parsedJson.criteria });
           syncCriteriaUI();
         }
         const jsonStamp = (!Array.isArray(parsedJson) && parsedJson.updatedAt) ? parsedJson.updatedAt : Date.now();
-        mergeListingsFromJson(list, true);
+        replaceListingsFromJson(list);
         state.listingsUpdatedAt = jsonStamp;
         saveState(false, () => {
-          setPasteStatus("İşlem başarılı. (" + list.length + " ilan ayrıştırılıp Firebase'e kaydedildi)");
+          setPasteStatus("İşlem başarılı. (" + list.length + " ilan ile Firebase listesi güncellendi)");
           appendLog(`JSON ayrıştırma ve Firebase kaydetme başarılı (${list.length} kayıt).`);
         });
         render();
-        setPasteStatus("İşlem başarılı. (" + list.length + " ilan ayrıştırılıp Firebase'e kaydedildi)");
+        setPasteStatus("İşlem başarılı. (" + list.length + " ilan ile Firebase listesi güncellendi)");
         return;
       } catch {}
 
@@ -897,21 +890,22 @@
       try {
         const text = await file.text();
         const data = JSON.parse(text);
-        const list = Array.isArray(data) ? data : (Array.isArray(data.listings) ? data.listings : []);
-        if (!list.length) {
+        const hasListingsField = Array.isArray(data) || (data && typeof data === "object" && Array.isArray(data.listings));
+        if (!hasListingsField) {
           setAddStatus("JSON dosyasında geçerli bir 'listings' dizisi bulunamadı.");
-          appendLog(`JSON yükleme hatası (${file.name}): 'listings' dizisi boş.`);
+          appendLog(`JSON yükleme hatası (${file.name}): 'listings' dizisi yok.`);
           return;
         }
+        const list = Array.isArray(data) ? data : data.listings;
         if (!Array.isArray(data) && data.criteria) {
           state.criteria = normalizeCriteria({ ...state.criteria, ...data.criteria });
           syncCriteriaUI();
         }
         const jsonStamp = (!Array.isArray(data) && data.updatedAt) ? data.updatedAt : Date.now();
-        mergeListingsFromJson(list, true);
+        replaceListingsFromJson(list);
         state.listingsUpdatedAt = jsonStamp;
         saveState(false, () => {
-          appendLog(`${file.name} dosyasından ${list.length} kayıt Firebase'e aktarıldı.`);
+          appendLog(`${file.name} dosyasından ${list.length} kayıt ile Firebase güncellendi.`);
         });
         render();
         setSourceStatus(`Kaynak: Firebase (${state.room}) · ${file.name} (${list.length} kayıt)`);
@@ -984,9 +978,7 @@
             state.criteria = normalizeCriteria(val.criteria);
             syncCriteriaUI();
           }
-          if (Array.isArray(val.listings)) {
-            state.listings = val.listings;
-          }
+          state.listings = Array.isArray(val.listings) ? val.listings : [];
           if (val.updatedAt) {
             state.listingsUpdatedAt = val.updatedAt;
           }
@@ -1206,6 +1198,18 @@
       });
 
       grid.innerHTML = "";
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="panel" style="grid-column: 1 / -1;">
+            <strong>Gösterilecek ilan bulunmuyor.</strong>
+            <div class="sub" style="margin-top:6px;">
+              Gerçek ilan sayfa linklerini <strong>İşlemler &gt; Yeni İlan Ekle (Yalnızca Link)</strong> kutusuna yapıştırarak ekleyebilirsiniz.
+            </div>
+          </div>
+        `;
+        return;
+      }
 
       filtered.forEach(item => {
         const cost = calcTurnkey(item);
